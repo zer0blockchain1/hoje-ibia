@@ -2,6 +2,7 @@
 // Regras: 1 post/dia/pessoa, mural só de hoje (America/Sao_Paulo),
 // contato fora do card (só ao pedir conversa, com consentimento).
 const CATEGORIES = ["Comida","Serviços","Beleza","Casa","Transporte","Aulas","Digital","Agro","Empregos","Doações","Outros"];
+const AUDIENCES = ["Todos","Produtores rurais","Comerciantes e lojistas","Mães e famílias","Estudantes","Profissionais autônomos","Criadores de conteúdo","Colecionadores","Esportistas","Donos de pet","Motoristas"];
 const TZ = "America/Sao_Paulo";
 
 export function todaySP(now = new Date()) {
@@ -25,12 +26,18 @@ export function matchReason(a, b) {
   const reachOk = a.reach === "online" || b.reach === "online" ||
     a.city.toLowerCase() === b.city.toLowerCase();
   if (!reachOk) return null;
+  const audA = AUDIENCES.includes(a.audience) ? a.audience : "Todos";
+  const audB = AUDIENCES.includes(b.audience) ? b.audience : "Todos";
+  // Público específico dos dois lados precisa ser o mesmo perfil.
+  if (audA !== "Todos" && audB !== "Todos" && audA !== audB) return null;
+  const audience = audA !== "Todos" ? audA : audB;
   const words = s => new Set(s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\W+/).filter(w => w.length > 3));
   const wa = words(a.title + " " + a.desc), wb = words(b.title + " " + b.desc);
   const common = [...wa].filter(w => wb.has(w)).slice(0, 3);
   const offer = a.type === "oferta" ? a : b, demand = a.type === "demanda" ? a : b;
   let reason = `Encontro de hoje: ${demand.name} procura e ${offer.name} oferece, na categoria ${a.category}`;
   reason += (a.reach === "online" || b.reach === "online") ? ", com atendimento online" : `, em ${a.city}`;
+  if (audience !== "Todos") reason += `, para ${audience}`;
   if (common.length) reason += `. Palavras em comum: ${common.join(", ")}`;
   return reason + ".";
 }
@@ -50,7 +57,7 @@ async function listToday(env, date) {
             .sort((a, b) => b.createdAt - a.createdAt);
 }
 const publicPost = p => ({ id: p.id, type: p.type, category: p.category, title: p.title,
-  desc: p.desc, price: p.price, city: p.city, reach: p.reach, name: p.name,
+  desc: p.desc, price: p.price, city: p.city, reach: p.reach, audience: AUDIENCES.includes(p.audience) ? p.audience : "Todos", name: p.name,
   createdAt: p.createdAt, priceClear: !!p.price });
 
 async function handleApi(req, env, url) {
@@ -72,10 +79,14 @@ async function handleApi(req, env, url) {
     const title = clean(body.title, 80), desc = clean(body.desc, 280);
     const name = clean(body.name, 40) || "Pessoa da HOJE";
     const city = clean(body.city, 40) || "Ibiá";
+    // Alcance = base (local/online) + público-alvo opcional.
+    // "perfil" = local direcionado a um público (ex.: trator em Ibiá para produtores rurais).
     const reach = body.reach === "online" ? "online" : "local";
+    const audience = AUDIENCES.includes(body.audience) ? body.audience : "Todos";
     const price = clean(body.price, 30);
     const phone = normalizePhone(body.whatsapp);
     if (!type || !category) return json({ error: "Escolha oferta ou demanda e uma categoria." }, 400);
+    if (body.reach === "perfil" && audience === "Todos") return json({ error: "Você escolheu alcance para um perfil/categoria: selecione para quem é isso (ex.: Produtores rurais)." }, 400);
     if (title.length < 4) return json({ error: "Escreva um título curto do que você oferece ou procura hoje." }, 400);
     if (!/^\d{10,11}$/.test(phone)) return json({ error: "Informe um WhatsApp válido com DDD." }, 400);
     if (body.consent !== true) return json({ error: "É preciso autorizar mostrar seu WhatsApp a quem pedir conversa." }, 400);
@@ -86,7 +97,7 @@ async function handleApi(req, env, url) {
       return json({ error: "Você já postou hoje. Na HOJE é 1 post por pessoa por dia — amanhã você posta de novo." }, 409);
     const id = crypto.randomUUID().slice(0, 8);
     const removalCode = String(Math.floor(100000 + Math.random() * 900000));
-    const post = { id, date, type, category, title, desc, price, city, reach, name,
+    const post = { id, date, type, category, title, desc, price, city, reach, audience, name,
       phone, hash, removalHash: await sha256("rm:" + removalCode),
       createdAt: Date.now(), resolved: false, removed: false, reports: 0 };
     await env.POSTS.put(`post:${date}:${id}`, JSON.stringify(post), { expirationTtl: 60 * 60 * 48 });
@@ -146,7 +157,7 @@ main{max-width:720px;margin:0 auto;padding:14px}
 .card{background:#fff;border:1px solid #eee0c3;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.05)}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
 .oferta{background:#e6f7e9;color:#137333}.demanda{background:#e8f0fe;color:#1a56db}
-.cat{background:#fff3cd;color:#7a5b00}.selo{background:#111;color:#ffd54f}
+.cat{background:#fff3cd;color:#7a5b00}.selo{background:#111;color:#ffd54f}.aud{background:#e6f4ea;color:#137333}
 h2{margin:8px 0 4px;font-size:19px}.preco{font-weight:800;color:#137333}
 .meta{color:#666;font-size:13px}.match{background:#fff8e1;border-left:4px solid #ffb300;padding:8px 10px;border-radius:8px;font-size:14px;margin-top:8px}
 button{border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;font-size:15px}
@@ -175,7 +186,9 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 <label>Preço (opcional, ganha selo Preço claro)</label><input id="price" maxlength="30" placeholder="Ex.: R$ 35">
 <label>Seu nome ou apelido</label><input id="name" maxlength="40" placeholder="Ex.: Nay">
 <label>Cidade</label><input id="city" maxlength="40" value="Ibiá">
-<label>Alcance</label><select id="reach"><option value="local">Local</option><option value="online">Online / qualquer lugar</option></select>
+<label>Alcance</label><select id="reach"><option value="local">Local</option><option value="online">Online / qualquer lugar</option><option value="perfil">Para um perfil/categoria (local + público)</option></select>
+<label>Para quem é isso?</label><select id="audience">${AUDIENCES.map(a => `<option>${a}</option>`).join("")}</select>
+<p class="small">Ex.: trator usado no Agro = alcance local para Produtores rurais. Online também pode ter público.</p>
 <label>WhatsApp com DDD (não aparece no card)</label><input id="whatsapp" inputmode="tel" placeholder="34 99999-9999" required>
 <label style="font-weight:400"><input type="checkbox" id="consent" style="width:auto"> Autorizo mostrar meu WhatsApp só a quem clicar em “Pedir conversa”.</label>
 <div id="msg"></div><button class="primary">Publicar no mural de hoje</button>
@@ -184,6 +197,7 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 <div class="filters" id="filters">
 <button data-f="todos" class="on">Tudo de hoje</button><button data-f="oferta">Ofertas</button><button data-f="demanda">Demandas</button>
 <select id="fcat" style="width:auto;margin:0"><option value="">Todas categorias</option>${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
+<select id="faudience" style="width:auto;margin:0"><option value="">Todos os públicos</option>${AUDIENCES.filter(a=>a!=="Todos").map(a => `<option>${a}</option>`).join("")}</select>
 </div>
 <div id="mural"></div>
 <section class="card"><h2>Resolvido hoje?</h2>
@@ -203,12 +217,12 @@ function bumpStreak(){const today=new Date().toLocaleDateString("en-CA",{timeZon
  s={last:today,count:s.last===y?(s.count||0)+1:1};localStorage.setItem("hoje-streak",JSON.stringify(s));}streak();}
 async function load(){const r=await fetch("/api/posts");DATA=await r.json();
  $("stats").textContent="📍 "+DATA.stats.posts+" post(s) hoje • 🤝 "+DATA.stats.encontros+" encontro(s) possível(is) hoje";render();}
-function render(){const cat=$("fcat").value;
- const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat));
+function render(){const cat=$("fcat").value,aud=$("faudience").value;
+ const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat)&&(!aud||p.audience===aud||p.audience==="Todos"));
  $("mural").innerHTML=posts.length?posts.map(p=>{
   const ms=DATA.matches.filter(m=>m.a===p.id||m.b===p.id);
   return '<article class="card"><span class="badge '+p.type+'">'+(p.type==="oferta"?"🟢 OFERTA":"🔵 DEMANDA")+'</span> '+
-  '<span class="badge cat">'+esc(p.category)+'</span> '+(p.priceClear?'<span class="badge selo">✓ Preço claro</span>':"")+
+  '<span class="badge cat">'+esc(p.category)+'</span> '+((p.audience&&p.audience!=="Todos")?'<span class="badge aud">🎯 Para '+esc(p.audience)+'</span> ':"")+(p.priceClear?'<span class="badge selo">✓ Preço claro</span>':"")+
   "<h2>"+esc(p.title)+"</h2>"+(p.desc?"<p>"+esc(p.desc)+"</p>":"")+
   (p.price?'<p class="preco">'+esc(p.price)+"</p>":"")+
   '<p class="meta">'+esc(p.name)+" • "+esc(p.city)+(p.reach==="online"?" • online":"")+" • código "+esc(p.id)+"</p>"+
@@ -223,10 +237,10 @@ async function report(id){if(!confirm("Denunciar este post?"))return;
  alert("Denúncia registrada. Obrigado.");load();}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;
  FILTER=b.dataset.f;document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("on",x===b));render();});
-$("fcat").addEventListener("change",render);
+$("fcat").addEventListener("change",render);$("faudience").addEventListener("change",render);
 $("form").addEventListener("submit",async e=>{e.preventDefault();$("msg").textContent="Publicando…";
  const body={type:$("type").value,category:$("category").value,title:$("title").value,desc:$("desc").value,
- price:$("price").value,name:$("name").value,city:$("city").value,reach:$("reach").value,
+ price:$("price").value,name:$("name").value,city:$("city").value,reach:$("reach").value,audience:$("audience").value,
  whatsapp:$("whatsapp").value,consent:$("consent").checked};
  const r=await fetch("/api/posts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
  const d=await r.json();
