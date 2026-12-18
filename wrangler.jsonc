@@ -1,0 +1,9 @@
+{
+  "name": "hoje-ibia",
+  "main": "worker.js",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true,
+  "kv_namespaces": [
+    { "binding": "POSTS", "id": "2b27e46872864b3a9761ea7afc658c84" }
+  ]
+}
