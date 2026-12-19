@@ -381,7 +381,7 @@ function render(){const cat=$("fcat").value,aud=$("faudience").value;
   '<div class="row">'+(p.isVitrine
     ? '<button class="primary" onclick="toggleShelf(\\''+p.id+'\\')">Ver prateleira completa ('+p.itemCount+' ofertas)</button>'
     : '<button class="primary" onclick="contact(\\''+p.id+'\\')">Pedir conversa no WhatsApp</button>')+
-  '<button class="ghost" onclick="report(\\''+p.id+'\\')">Denunciar</button></div></article>';}).join("")
+  '<button class="ghost" onclick="report(\\''+p.id+'\\',this)">Denunciar</button></div></article>';}).join("")
   :'<div class="card">Nada por aqui ainda hoje. Seja a primeira pessoa a postar. ☀️</div>';}
 function toggleShelf(id){const el=$("shelf-"+id);if(el)el.hidden=!el.hidden;}
 async function contactVitrine(id){
@@ -397,7 +397,7 @@ async function vitem(vid,itemId,action){
  const d=await r.json();if(!r.ok){alert(d.error||"Não deu.");return;}load();}
 async function contact(id){const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
  const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else alert(d.error||"Não deu agora.");}
-async function report(id){if(!confirm("Denunciar este post?"))return;
+async function report(id,btn){if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Confirmar denúncia?";return;}
  await fetch("/api/report",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
  alert("Denúncia registrada. Obrigado.");load();}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;
