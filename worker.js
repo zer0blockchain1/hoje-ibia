@@ -389,7 +389,8 @@ async function contactVitrine(id){
  const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id,items})});
  const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else alert(d.error||"Não deu agora.");}
 async function vitem(vid,itemId,action){
- const code=prompt("Código de remoção da Vitrine (só o dono):");if(!code)return;
+ const code=($("vcode").value||"").trim()||prompt("Código de remoção da Vitrine (só o dono):");if(!code)return;
+ $("vid").value=vid;$("vcode").value=code;
  const path=action==="soldout"?"/api/vitrine/soldout":"/api/vitrine/remove-item";
  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({id:vid,code,itemId,soldOut:true})});
@@ -425,7 +426,7 @@ $("vform").addEventListener("submit",async e=>{e.preventDefault();$("vmsg").text
  if(!r.ok){$("vmsg").textContent="⚠️ "+(d.error||"Não deu para publicar a Vitrine.");return;}
  bumpStreak();
  $("vmsg").textContent="✅ Vitrine no ar com "+d.itemCount+" oferta(s)! Código da Vitrine: "+d.id+" • Código de remoção: "+d.removalCode+" (guarde os dois!)";
- e.target.reset();$("vcity").value="Ibiá";load();});
+ e.target.reset();$("vcity").value="Ibiá";$("vid").value=d.id;$("vcode").value=d.removalCode;load();});
 $("vaddbtn").addEventListener("click",async()=>{
  const r=await fetch("/api/vitrine/items",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({id:$("vid").value.trim(),code:$("vcode").value.trim(),itemsText:$("vadd").value})});
