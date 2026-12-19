@@ -1,0 +1,227 @@
+import worker, { todaySP } from "./worker.js";
+import assert from "node:assert";
+
+class KV {
+  constructor() { this.m = new Map(); }
+  async get(k) { return this.m.get(k) ?? null; }
+  async put(k, v) { this.m.set(k, v); }
+  async list({ prefix }) {
+    return { keys: [...this.m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true };
+  }
+}
+const env = { POSTS: new KV() };
+const req = (path, method = "GET", body) => new Request("https://hoje.test" + path, {
+  method, headers: { "content-type": "application/json" },
+  body: body ? JSON.stringify(body) : undefined
+});
+const call = async (...a) => { const r = await worker.fetch(req(...a), env); return { status: r.status, body: await r.json() }; };
+
+// post de ontem semeado direto no KV — não pode aparecer
+const yesterday = todaySP(new Date(Date.now() - 864e5));
+await env.POSTS.put(`post:${yesterday}:old1`, JSON.stringify({
+  id: "old1", date: yesterday, type: "oferta", category: "Comida", title: "Bolo de ontem",
+  desc: "", price: "", city: "Ibiá", reach: "local", name: "Ontem", phone: "34999990000",
+  createdAt: Date.now() - 864e5, resolved: false, removed: false, reports: 0
+}));
+
+// oferta de hoje
+let r = await call("/api/posts", "POST", { type: "oferta", category: "Comida",
+  title: "Bolo de cenoura fresquinho", desc: "Bolo caseiro para retirar hoje", price: "R$ 35",
+  name: "Nay", city: "Ibiá", reach: "local", whatsapp: "(34) 98888-1111", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+assert.ok(r.body.removalCode, "código de remoção gerado");
+const offerId = r.body.id, removalCode = r.body.removalCode;
+
+// segundo post do mesmo contato no mesmo dia — recusado
+r = await call("/api/posts", "POST", { type: "oferta", category: "Comida",
+  title: "Outro bolo", name: "Nay", city: "Ibiá", whatsapp: "5534988881111", consent: true });
+assert.equal(r.status, 409);
+assert.match(r.body.error, /1 post por pessoa por dia/);
+
+// demanda compatível de outra pessoa — gera match com motivo
+r = await call("/api/posts", "POST", { type: "demanda", category: "Comida",
+  title: "Procuro bolo para hoje", desc: "Preciso de bolo caseiro em Ibiá", name: "Ana",
+  city: "Ibiá", reach: "local", whatsapp: "34977772222", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+assert.equal(r.body.matches.length, 1);
+assert.match(r.body.matches[0].reason, /Encontro de hoje/);
+assert.match(r.body.matches[0].reason, /Comida/);
+
+// mural: só hoje, sem contato público, com match e motivo
+r = await call("/api/posts");
+assert.equal(r.body.posts.length, 2, "só os 2 posts de hoje");
+assert.ok(!r.body.posts.some(p => p.id === "old1"), "post de ontem fora do mural");
+assert.ok(!JSON.stringify(r.body).includes("988881111"), "WhatsApp fora do card");
+assert.equal(r.body.matches.length, 1);
+assert.match(r.body.matches[0].reason, /procura e .* oferece/);
+assert.equal(r.body.stats.encontros, 1);
+
+// contato só ao pedir conversa
+r = await call("/api/contact", "POST", { id: offerId });
+assert.match(r.body.whatsapp, /^https:\/\/wa\.me\/5534988881111/);
+
+// resolvido com código sai do mural; código errado recusado
+r = await call("/api/resolve", "POST", { id: offerId, code: "000000" });
+assert.equal(r.status, 403);
+r = await call("/api/resolve", "POST", { id: offerId, code: removalCode });
+assert.equal(r.status, 200);
+r = await call("/api/posts");
+assert.equal(r.body.posts.length, 1);
+
+// validações básicas
+r = await call("/api/posts", "POST", { type: "oferta", category: "Comida", title: "Sem consentimento",
+  whatsapp: "34966663333", consent: false });
+assert.equal(r.status, 400);
+
+
+// alcance por perfil/categoria: Agro local para produtores rurais (exemplo do Jonny)
+r = await call("/api/posts", "POST", { type: "oferta", category: "Agro",
+  title: "Trator usado para venda hoje", desc: "Trator revisado, ver em Ibiá", price: "R$ 85.000",
+  name: "Fazenda Boa Vista", city: "Ibiá", reach: "perfil", audience: "Produtores rurais",
+  whatsapp: "34955554444", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+r = await call("/api/posts", "POST", { type: "demanda", category: "Agro",
+  title: "Procuro trator usado hoje", desc: "Sou produtor rural e preciso de trator", name: "Seu Zé",
+  city: "Ibiá", reach: "local", audience: "Produtores rurais", whatsapp: "34944443333", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+assert.equal(r.body.matches.length, 1);
+assert.match(r.body.matches[0].reason, /Agro/);
+assert.match(r.body.matches[0].reason, /para Produtores rurais/);
+
+// mural expõe público; base do alcance "perfil" é local
+r = await call("/api/posts");
+const trator = r.body.posts.find(p => /Trator usado/.test(p.title));
+assert.equal(trator.audience, "Produtores rurais");
+assert.equal(trator.reach, "local");
+
+// públicos específicos diferentes não casam
+r = await call("/api/posts", "POST", { type: "oferta", category: "Digital",
+  title: "Planilha de estudos hoje", name: "Lia", city: "Ibiá", reach: "online",
+  audience: "Estudantes", whatsapp: "34933332222", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+r = await call("/api/posts", "POST", { type: "demanda", category: "Digital",
+  title: "Procuro planilha de coleção", name: "Rui", city: "Ibiá", reach: "online",
+  audience: "Colecionadores", whatsapp: "34922221111", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+assert.equal(r.body.matches.length, 0, "públicos diferentes não geram encontro");
+
+// alcance perfil sem público específico é recusado com aviso claro
+r = await call("/api/posts", "POST", { type: "oferta", category: "Agro",
+  title: "Colheitadeira hoje", name: "Sem Público", city: "Ibiá", reach: "perfil",
+  audience: "Todos", whatsapp: "34911110000", consent: true });
+assert.equal(r.status, 400);
+assert.match(r.body.error, /para quem é isso/);
+
+// página tem seletor de público e filtro por público
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  assert.match(page, /Para quem é isso/);
+  assert.match(page, /Produtores rurais/);
+  assert.match(page, /faudience/);
+  assert.match(page, /Para um perfil\/categoria/);
+}
+console.log("✓ alcance local + público (Agro/trator para Produtores rurais) com match citando o público");
+console.log("✓ públicos específicos diferentes não casam; perfil sem público recusado");
+
+console.log("OK — todos os testes do piloto HOJE passaram:");
+console.log("✓ oferta e demanda de hoje aparecem no mural");
+console.log("✓ segundo post do mesmo contato/dia recusado (409)");
+console.log("✓ post de ontem não aparece");
+console.log("✓ match oferta×demanda com motivo visível");
+console.log("✓ contato fora do card, só ao pedir conversa");
+console.log("✓ resolvido hoje com código; código errado recusado");
+
+// ---- Vitrine HOJE ----
+// vitrine de ontem semeada — não aparece (expira à meia-noite)
+await env.POSTS.put(`vitrine:${yesterday}:oldv`, JSON.stringify({
+  id: "oldv", date: yesterday, isVitrine: true, type: "oferta", category: "Comida",
+  name: "Mercado Ontem", title: "Mercado Ontem — 1 oferta HOJE", desc: "Arroz R$ 20",
+  city: "Ibiá", reach: "local", audience: "Todos", price: "",
+  items: [{ id: "i1", label: "Arroz 5kg R$ 20,00", price: "R$ 20,00", limit: "", soldOut: false }],
+  phone: "34999990001", createdAt: Date.now() - 864e5, resolved: false, removed: false, reports: 0
+}));
+
+// item genérico sem preço/condição é recusado (anti-isca)
+r = await call("/api/vitrine", "POST", { name: "Mercado Central", category: "Comida", city: "Ibiá",
+  itemsText: "Tudo em promoção, venha conferir", whatsapp: "34988887777", consent: true });
+assert.equal(r.status, 400);
+assert.match(r.body.error, /preço\/condição/);
+
+// cadastro em lote: 4 linhas viram 4 itens, 1 card agregado no mural
+r = await call("/api/vitrine", "POST", { name: "Mercado Central", category: "Comida", city: "Ibiá",
+  itemsText: "Frango inteiro R$ 9,99/kg\nArroz 5kg R$ 21,90 | limite 2 por cliente\nBanana prata R$ 4,99/kg\nLeite 1L R$ 4,49",
+  whatsapp: "(34) 98888-7777", consent: true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+assert.equal(r.body.itemCount, 4);
+const vitrineId = r.body.id, vitrineCode = r.body.removalCode;
+
+r = await call("/api/posts");
+const cards = r.body.posts.filter(p => p.isVitrine);
+assert.equal(cards.length, 1, "1 card agregado por empresa, nunca N cards");
+assert.match(cards[0].title, /Mercado Central — 4 ofertas HOJE/);
+assert.equal(cards[0].items.length, 4);
+assert.ok(!r.body.posts.some(p => p.id === "oldv"), "vitrine de ontem fora do mural");
+assert.ok(!JSON.stringify(r.body).includes("988887777"), "WhatsApp da empresa fora do card");
+
+// mesmo WhatsApp não posta avulso nem cria outra vitrine no dia
+r = await call("/api/posts", "POST", { type: "oferta", category: "Comida", title: "Oferta avulsa",
+  whatsapp: "34988887777", consent: true });
+assert.equal(r.status, 409);
+r = await call("/api/vitrine", "POST", { name: "Mercado Central", category: "Comida",
+  itemsText: "Café 500g R$ 18,90", whatsapp: "34988887777", consent: true });
+assert.equal(r.status, 409);
+
+// adicionar itens exige código; com código entra no lote
+r = await call("/api/vitrine/items", "POST", { id: vitrineId, code: "000000", itemsText: "Café 500g R$ 18,90" });
+assert.equal(r.status, 403);
+r = await call("/api/vitrine/items", "POST", { id: vitrineId, code: vitrineCode, itemsText: "Café 500g R$ 18,90\nAçúcar 5kg R$ 17,90" });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+assert.equal(r.body.itemCount, 6);
+
+// demandante monta lista e pede conversa com palavra-código HOJE
+r = await call("/api/posts");
+const shelf = r.body.posts.find(p => p.id === vitrineId);
+const frango = shelf.items.find(i => /Frango/.test(i.label));
+const cafe = shelf.items.find(i => /Café/.test(i.label));
+r = await call("/api/contact", "POST", { id: vitrineId, items: [frango.id, cafe.id, "invalido"] });
+assert.match(r.body.whatsapp, /^https:\/\/wa\.me\/5534988887777/);
+const msg = decodeURIComponent(r.body.whatsapp.split("text=")[1]);
+assert.match(msg, /minha lista de hoje/);
+assert.match(msg, /Frango inteiro/);
+assert.match(msg, /Café 500g/);
+assert.match(msg, /Palavra-código: HOJE/);
+
+// marcar "acabou" reduz a contagem do card; remover item tira da prateleira
+r = await call("/api/vitrine/soldout", "POST", { id: vitrineId, code: vitrineCode, itemId: frango.id, soldOut: true });
+assert.equal(r.status, 200);
+assert.equal(r.body.itemCount, 5);
+r = await call("/api/vitrine/remove-item", "POST", { id: vitrineId, code: vitrineCode, itemId: cafe.id });
+assert.equal(r.status, 200);
+r = await call("/api/posts");
+const shelf2 = r.body.posts.find(p => p.id === vitrineId);
+assert.match(shelf2.title, /4 ofertas HOJE/);
+assert.ok(!shelf2.items.some(i => i.id === cafe.id), "item removido fora da prateleira");
+assert.equal(shelf2.items.find(i => i.id === frango.id).soldOut, true);
+
+// denúncia vale para vitrine: 3 denúncias tiram do mural
+r = await call("/api/vitrine", "POST", { name: "Mercado Isca", category: "Comida", city: "Ibiá",
+  itemsText: "TV 50 polegadas R$ 1,00", whatsapp: "34977776666", consent: true });
+assert.equal(r.status, 201);
+const iscaId = r.body.id;
+for (let i = 0; i < 3; i++) await call("/api/report", "POST", { id: iscaId });
+r = await call("/api/posts");
+assert.ok(!r.body.posts.some(p => p.id === iscaId), "vitrine denunciada 3x sai do mural");
+
+// página tem Vitrine, prateleira e mensalidade futura sem cobrança
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  assert.match(page, /Vitrine HOJE/);
+  assert.match(page, /R\$ 147\/mês/);
+  assert.match(page, /Ver prateleira completa/);
+  assert.match(page, /minha lista/);
+  const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
+  new Function(script); // front-end servido precisa parsear (regressão: \' dentro do template)
+}
+console.log("✓ Vitrine: lote vira prateleira, 1 card agregado, item genérico recusado");
+console.log("✓ Vitrine: acabou/remover com código, lista do demandante com palavra HOJE");
+console.log("✓ Vitrine: expira à meia-noite, denúncia 3x tira do mural, WhatsApp fora do card");

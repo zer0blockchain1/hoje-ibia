@@ -367,9 +367,9 @@ function render(){const cat=$("fcat").value,aud=$("faudience").value;
    shelf='<div class="shelf" id="shelf-'+p.id+'" hidden><p class="small"><b>Prateleira de hoje</b> — marque o que você quer e peça conversa com sua lista:</p>'+
     p.items.map(i=>'<label><input type="checkbox" class="pick-'+p.id+'" value="'+i.id+'" '+(i.soldOut?"disabled":"")+'>'+
      '<span class="'+(i.soldOut?"soldout":"")+'">'+esc(i.label)+(i.limit?' <span class="meta">('+esc(i.limit)+')</span>':"")+(i.soldOut?" — acabou":"")+'</span>'+
-     '<span style="margin-left:auto;white-space:nowrap"><button type="button" class="ghost mini" onclick="vitem(\''+p.id+'\',\''+i.id+'\',\'soldout\')">acabou</button> '+
-     '<button type="button" class="ghost mini" onclick="vitem(\''+p.id+'\',\''+i.id+'\',\'remove\')">remover</button></span></label>').join("")+
-    '<div class="row" style="margin-top:10px"><button class="primary" onclick="contactVitrine(\''+p.id+'\')">Pedir conversa com minha lista</button></div></div>';
+     '<span style="margin-left:auto;white-space:nowrap"><button type="button" class="ghost mini" onclick="vitem(\\''+p.id+'\\',\\''+i.id+'\\',\\'soldout\\')">acabou</button> '+
+     '<button type="button" class="ghost mini" onclick="vitem(\\''+p.id+'\\',\\''+i.id+'\\',\\'remove\\')">remover</button></span></label>').join("")+
+    '<div class="row" style="margin-top:10px"><button class="primary" onclick="contactVitrine(\\''+p.id+'\\')">Pedir conversa com minha lista</button></div></div>';
   }
   return '<article class="card"><span class="badge '+p.type+'">'+(p.type==="oferta"?"🟢 OFERTA":"🔵 DEMANDA")+'</span> '+
   '<span class="badge cat">'+esc(p.category)+'</span> '+(p.isVitrine?'<span class="badge vitrine-badge">🛒 Vitrine HOJE</span> ':"")+
@@ -379,9 +379,9 @@ function render(){const cat=$("fcat").value,aud=$("faudience").value;
   '<p class="meta">'+esc(p.name)+" • "+esc(p.city)+(p.reach==="online"?" • online":"")+" • código "+esc(p.id)+"</p>"+
   ms.map(m=>'<p class="match">🤝 '+esc(m.reason)+"</p>").join("")+shelf+
   '<div class="row">'+(p.isVitrine
-    ? '<button class="primary" onclick="toggleShelf(\''+p.id+'\')">Ver prateleira completa ('+p.itemCount+' ofertas)</button>'
-    : '<button class="primary" onclick="contact(\''+p.id+'\')">Pedir conversa no WhatsApp</button>')+
-  '<button class="ghost" onclick="report(\''+p.id+'\')">Denunciar</button></div></article>';}).join("")
+    ? '<button class="primary" onclick="toggleShelf(\\''+p.id+'\\')">Ver prateleira completa ('+p.itemCount+' ofertas)</button>'
+    : '<button class="primary" onclick="contact(\\''+p.id+'\\')">Pedir conversa no WhatsApp</button>')+
+  '<button class="ghost" onclick="report(\\''+p.id+'\\')">Denunciar</button></div></article>';}).join("")
   :'<div class="card">Nada por aqui ainda hoje. Seja a primeira pessoa a postar. ☀️</div>';}
 function toggleShelf(id){const el=$("shelf-"+id);if(el)el.hidden=!el.hidden;}
 async function contactVitrine(id){
