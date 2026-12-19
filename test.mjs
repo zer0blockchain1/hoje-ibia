@@ -225,3 +225,64 @@ assert.ok(!r.body.posts.some(p => p.id === iscaId), "vitrine denunciada 3x sai d
 console.log("✓ Vitrine: lote vira prateleira, 1 card agregado, item genérico recusado");
 console.log("✓ Vitrine: acabou/remover com código, lista do demandante com palavra HOJE");
 console.log("✓ Vitrine: expira à meia-noite, denúncia 3x tira do mural, WhatsApp fora do card");
+
+// ---- MVP segunda: destaques, foto, múltipla, empresa, supermercado, demo ----
+const tinyPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+r = await call("/api/posts", "POST", { type:"demanda", category:"Outros", kind:"cachorro", durationMinutes:120,
+  title:"Cachorro perdido no bairro Serra", desc:"Thor, coleira azul", neighborhood:"Serra",
+  name:"Família", city:"Ibiá", whatsapp:"34911112222", consent:true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+r = await call("/api/posts", "POST", { type:"oferta", category:"Comida", kind:"relampago", durationMinutes:15,
+  title:"Oferta relâmpago bolo", price:"R$ 25", photo:tinyPng,
+  extraItemsText:"Bolo de laranja R$ 30\nBolo de fubá R$ 22",
+  name:"Doceira", city:"Ibiá", whatsapp:"34911113333", consent:true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+r = await call("/api/posts");
+assert.equal(r.body.highlights.length, 2);
+assert.match(r.body.highlights[0].title, /relâmpago/, "menor tempo primeiro");
+assert.equal(r.body.highlights[0].extraItems.length, 2);
+assert.ok(r.body.highlights[0].photo.startsWith("data:image/png"));
+assert.equal(r.body.stats.destaques, 2);
+// foto grande/inválida recusada; destaque continua 1 post/dia
+r = await call("/api/posts", "POST", { type:"oferta", category:"Comida", title:"Foto ruim",
+  photo:"data:text/html;base64,PHNjcmlwdD4=", whatsapp:"34911114444", consent:true });
+assert.equal(r.status, 400);
+r = await call("/api/posts", "POST", { type:"oferta", category:"Comida", title:"Segundo do dia",
+  whatsapp:"34911113333", consent:true });
+assert.equal(r.status, 409, "destaque usa o post do dia");
+
+// empresa: cadastro, painel, edição, código errado
+r = await call("/api/company", "POST", { name:"Mercado Serra", sector:"Supermercado", neighborhood:"Serra",
+  city:"Ibiá", whatsapp:"34911115555", consent:true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const compId=r.body.id, compCode=r.body.code;
+r = await call("/api/company/panel", "POST", { id:compId, code:"000000" });
+assert.equal(r.status, 403);
+r = await call("/api/company/panel", "POST", { id:compId, code:compCode });
+assert.equal(r.status, 200); assert.equal(r.body.company.name, "Mercado Serra");
+r = await call("/api/company/edit", "POST", { id:compId, code:compCode, neighborhood:"Centro" });
+assert.equal(r.status, 200);
+
+// supermercado + comparação (Mercado Central já tem Arroz 5kg; Serra entra mais barato)
+r = await call("/api/vitrine", "POST", { name:"Mercado Serra", category:"Supermercado", city:"Ibiá",
+  neighborhood:"Centro", itemsText:"Arroz 5kg R$ 20,90\nBanana prata R$ 4,49/kg",
+  whatsapp:"34911115555", consent:true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+r = await call("/api/posts");
+assert.ok(r.body.compare.length>=1, "comparação entre mercados");
+const arroz = r.body.compare.find(g=>/arroz/i.test(g[0].product));
+assert.ok(arroz && arroz[0].company==="Mercado Serra", "menor preço primeiro na comparação");
+r = await call("/api/company/panel", "POST", { id:compId, code:compCode });
+assert.equal(r.body.today.length, 1, "painel mostra vitrine de hoje da empresa");
+
+// página: demo rotulada, destaques, emergência, foto, empresa, polling
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/AMOSTRA — dados fictícios/, /Destaques agora/, /ligue 192/, /foto de hoje/,
+    /Minha empresa na HOJE/, /Promoções de supermercado/, /Comparando supermercados/,
+    /setInterval/, /demo.*1|Ver demonstração/, /transformação de foto por IA/])
+    assert.match(page, t);
+  new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
+}
+console.log("✓ MVP: destaques por tempo ordenados, foto, lista múltipla, 1 post/dia mantido");
+console.log("✓ MVP: cadastro/painel de empresa, comparação de supermercados, demo rotulada");
