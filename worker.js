@@ -459,6 +459,43 @@ label{font-size:14px;font-weight:700}
 .tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1}
 footer{text-align:center;color:#999;font-size:12.5px;padding:16px 12px 8px}
 :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+/* ===== Visual 2 (?v=2): tweets no topo + cards Tinder no centro ===== */
+body.v2 #hlwrap{display:none!important}
+#tweetwrap,#deckwrap{display:none}
+body.v2 #tweetwrap,body.v2 #deckwrap{display:block}
+.tweets{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 12px}
+.tweet{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #f5ecd2;padding:11px 13px;cursor:pointer;color:var(--ink);font-size:14.5px}
+.tweet:last-child{border-bottom:0}
+.tweet .avatar{width:38px;height:38px;font-size:16px}
+.tweet .tx{min-width:0;flex:1}
+.tweet .tx b{font-size:13.5px}
+.tweet .tt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.tweet .tm{color:var(--mut);font-size:12px}
+.tweet .left{margin-left:auto;font-weight:900;color:#b26a00;font-size:12.5px;white-space:nowrap}
+.deckhead{display:flex;align-items:center;gap:8px;margin:2px 2px 8px}
+.deckhead .hl-title{margin:0}
+.decknav{margin-left:auto;display:flex;gap:6px;align-items:center}
+.decknav button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:17px;font-weight:900;cursor:pointer}
+#deckcount{font-size:12.5px;color:var(--mut);font-weight:800;min-width:44px;text-align:center}
+.deck{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 16px;scrollbar-width:none;cursor:grab}
+.deck::-webkit-scrollbar{display:none}
+.deck.dragging{cursor:grabbing;scroll-snap-type:none}
+.tcard{flex:0 0 min(88%,430px);scroll-snap-align:center;background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 8px 26px rgba(0,0,0,.10);display:flex;flex-direction:column}
+.tphoto{position:relative;height:300px;background:linear-gradient(150deg,#ffd54f,#ff8f00);display:flex;align-items:center;justify-content:center}
+.tphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tphoto .bigemoji{font-size:96px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25))}
+.tphoto .price-overlay{font-size:26px;left:14px;bottom:14px}
+.tphoto .today-badge{right:14px;top:14px}
+.tphoto .count{position:absolute;left:14px;top:14px;background:#111;color:var(--amber2);padding:5px 11px;border-radius:99px;font-size:13px}
+.tbody{padding:15px 16px 16px;display:flex;flex-direction:column;gap:2px;flex:1}
+.tbody h2{font-size:23px;line-height:1.22;margin:4px 0 2px}
+.tbody .preco{font-size:26px}
+.tbody .actions{margin-top:auto;padding-top:12px}
+.tbody .primary{padding:15px 14px;font-size:16px;border-radius:99px}
+.tbody .ghost{border-radius:99px;padding:15px 16px}
+body.v2 .muraltitle{display:block}
+.muraltitle{display:none}
+
 @media(min-width:760px){body{padding-bottom:0}
  nav.bottom{left:auto;right:18px;bottom:auto;top:64px;border-radius:18px;flex-direction:column;width:104px;padding:10px 6px}
  nav.bottom button.post .ic{margin:0 auto 2px}
@@ -470,6 +507,8 @@ footer{text-align:center;color:#999;font-size:12.5px;padding:16px 12px 8px}
 <main>
 <div id="demobanner"></div>
 <div class="livebar" id="stats">Carregando o mural de hoje…</div>
+<div id="tweetwrap"><p class="hl-title">⏱️ Destaques agora <span class="live-dot"></span></p>
+<div class="tweets" id="tweets" role="list" aria-label="Destaques de hoje em lista rápida"></div></div>
 <div id="hlwrap" hidden><p class="hl-title">⏱️ Destaques agora <span class="live-dot"></span></p>
 <div class="stories" id="stories" role="list" aria-label="Destaques urgentes de hoje"></div></div>
 <div class="searchbar"><input id="search" type="search" placeholder="🔎 Buscar no mural de hoje…" aria-label="Buscar no mural de hoje">
@@ -477,10 +516,14 @@ footer{text-align:center;color:#999;font-size:12.5px;padding:16px 12px 8px}
 <div class="chips" id="filters" role="tablist">
 <button class="chip on" data-f="todos">Tudo de hoje</button><button class="chip" data-f="oferta">🟢 Ofertas</button>
 <button class="chip" data-f="demanda">🔵 Demandas</button><button class="chip" id="superchip">🛒 Promoções de supermercado</button>
-<button class="chip" id="demochip">👀 Demonstração</button></div>
+<button class="chip" id="demochip">👀 Demonstração</button><button class="chip" id="v2chip">🎨 Testar visual 2</button></div>
+<div id="deckwrap"><div class="deckhead"><p class="hl-title">☀️ Hoje em Ibiá — deslize</p>
+<div class="decknav"><button id="deckprev" aria-label="Card anterior">‹</button><span id="deckcount"></span><button id="decknext" aria-label="Próximo card">›</button></div></div>
+<div class="deck" id="deck" aria-label="Cards de hoje, rolagem horizontal"></div></div>
 <section class="card" id="comparebox" hidden><h2>🛒 Comparando supermercados hoje</h2>
 <p class="small">Mesmo produto em mais de um mercado, do menor preço para o maior. Confira na prateleira: preço de hoje, pode acabar.</p>
 <div id="compare"></div></section>
+<p class="hl-title muraltitle">🧱 Mural completo de hoje</p>
 <div id="mural" aria-live="polite"></div>
 <p class="aviso">⚠️ <b>Nunca pague adiantado.</b> Combine, confira e pague na entrega ou no serviço feito. A HOJE conecta pessoas; não garante alcance, clientes ou vendas.</p>
 <footer>HOJE. Postou hoje, aparece hoje. Amanhã, posta de novo.</footer>
@@ -592,12 +635,13 @@ footer{text-align:center;color:#999;font-size:12.5px;padding:16px 12px 8px}
 </div></div>
 <!-- modal: detalhe do post -->
 <div class="overlay" id="ov-post-detail" role="dialog" aria-modal="true" aria-label="Detalhe do post"><div class="sheet">
-<div class="grab"></div><div class="sheethead"><h2>Destaque de hoje</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
+<div class="grab"></div><div class="sheethead"><h2 id="detailtitle">Destaque de hoje</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
 <div id="detailout"></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",DEMO=false,PHOTO="",QUERY="";
+let V2=new URLSearchParams(location.search).get("v")==="2";
 function openSheet(id){$(id).classList.add("open");document.body.style.overflow="hidden";}
 function closeSheets(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));document.body.style.overflow="";}
 document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)closeSheets();}));
@@ -697,7 +741,49 @@ function renderStories(){const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Da
  $("stories").innerHTML=hs.map(p=>'<button class="story" role="listitem" onclick="openPost(\\''+p.id+'\\')" aria-label="Destaque: '+esc(p.title)+", "+remaining(p)+'">'+
   '<span class="ring"><span class="ring-in">'+storyEmoji(p)+'</span></span><b>'+esc(p.name)+"</b><span>"+remaining(p).replace("⏱️ ","")+"</span></button>").join("");}
 function openPost(id){const p=DATA.posts.find(x=>String(x.id)===String(id));if(!p)return;
+ $("detailtitle").textContent=p.highlight?"Destaque de hoje":"Post de hoje";
  $("detailout").innerHTML=cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id));openSheet("ov-post-detail");}
+
+function renderTweets(){if(!V2)return;
+ const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
+ $("tweets").innerHTML=hs.length?hs.map(p=>'<button class="tweet" role="listitem" onclick="openPost(\\''+p.id+'\\')" aria-label="Abrir destaque: '+esc(p.title)+'">'+
+  avatar(p.name)+'<span class="tx"><b>'+esc(p.name)+'</b> <span class="tm">'+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+" • "+ago(p.createdAt)+
+  (p.reposts?" • 🔁 "+p.reposts:"")+'</span><span class="tt">'+storyEmoji(p)+" "+esc(p.title)+(p.price?" — "+esc(p.price):"")+"</span></span>"+
+  '<span class="left">'+remaining(p).replace("⏱️ ","")+"</span></button>").join("")
+  :'<p class="small" style="padding:12px 14px;margin:0">Nenhum destaque agora. Destaque é quem registra tempo — 15 min, 30 min, 1h…</p>';}
+function deckEmoji(p){if(p.isVitrine)return "🛒";const e=storyEmoji(p);
+ return (e==="🟢"||e==="🔵")?(p.type==="oferta"?"🟢":"🔵"):e;}
+function tcardHtml(p,ms){
+ const photo='<div class="tphoto">'+(p.photo?'<img src="'+p.photo+'" alt="Foto de hoje" loading="lazy">'
+   :'<span class="bigemoji" aria-hidden="true">'+deckEmoji(p)+"</span>")+
+  (p.highlight?'<span class="count">'+remaining(p)+"</span>":"")+
+  (p.photo?'<span class="today-badge">📷 foto de hoje</span>':"")+
+  (p.price?'<span class="price-overlay">HOJE '+esc(p.price)+"</span>":"")+"</div>";
+ return '<article class="tcard'+(p.highlightExpired?" expired":"")+'">'+photo+'<div class="tbody">'+
+  '<div class="posthead">'+avatar(p.name)+'<div class="who"><b>'+esc(p.name)+'</b>'+
+  '<span class="meta">'+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+(p.reach==="online"?" • online":"")+" • "+ago(p.createdAt)+"</span></div></div>"+
+  '<div class="badges"><span class="badge '+p.type+'">'+(p.type==="oferta"?"🟢 OFERTA":"🔵 DEMANDA")+'</span>'+
+  '<span class="badge cat">'+esc(p.category)+'</span>'+(p.isVitrine?'<span class="badge vitrine-badge">🛒 Vitrine HOJE</span>':"")+
+  ((p.kind&&p.kind!=="normal")?'<span class="badge selo">'+esc(p.kindLabel)+"</span>":"")+
+  ((p.audience&&p.audience!=="Todos")?'<span class="badge aud">🎯 Para '+esc(p.audience)+"</span>":"")+
+  (p.priceClear?'<span class="badge selo">✓ Preço claro</span>':"")+
+  (p.reposts?'<span class="badge repost-badge">🔁 '+p.reposts+(p.reposts===1?" republicação":" republicações")+"</span>":"")+"</div>"+
+  "<h2>"+esc(p.title)+"</h2>"+(p.desc?"<p>"+esc(p.desc)+"</p>":"")+
+  (p.price&&!p.photo?'<p class="preco">'+esc(p.price)+"</p>":"")+
+  (ms||[]).map(m=>'<p class="match">🤝 '+esc(m.reason)+"</p>").join("")+
+  '<div class="actions">'+(p.isVitrine
+    ? '<button class="primary" onclick="openPost(\\''+p.id+'\\')">🛒 Ver prateleira ('+p.itemCount+' ofertas)</button>'
+    : '<button class="primary" onclick="contact(\\''+p.id+'\\')">💬 Pedir conversa</button>')+
+  ((p.extraItems&&p.extraItems.length)?'<button class="ghost" onclick="openPost(\\''+p.id+'\\')">+'+p.extraItems.length+" na lista</button>":"")+
+  '<button class="ghost" onclick="repost(\\''+p.id+'\\',this)" aria-label="Republicar: usa seu post do dia">🔁</button>'+
+  '<button class="ghost" onclick="report(\\''+p.id+'\\',this)" aria-label="Denunciar">⚑</button></div></div></article>';}
+function renderDeck(posts){if(!V2)return;
+ $("deck").innerHTML=posts.length?posts.map(p=>tcardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
+  :'<div class="card empty" style="flex:1">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
+ deckCount();}
+function deckStep(){const c=$("deck").querySelector(".tcard");return c?c.offsetWidth+14:$("deck").clientWidth;}
+function deckCount(){const d=$("deck"),n=d.querySelectorAll(".tcard").length;
+ $("deckcount").textContent=n?((Math.min(n,Math.round(d.scrollLeft/deckStep())+1))+" / "+n):"";}
 function renderCompare(){const cs=DATA.compare||[];$("comparebox").hidden=!cs.length;
  $("compare").innerHTML=cs.map(g=>'<p><b>'+esc(g[0].product)+"</b><br>"+
   g.map((x,i)=>(i===0?"🏆 ":"")+esc(x.company)+": <b>"+esc(x.priceLabel)+"</b>").join(" • ")+"</p>").join("");}
@@ -706,7 +792,8 @@ function render(){const cat=$("fcat").value,aud=$("faudience").value,q=QUERY.toL
   (!aud||p.audience===aud||p.audience==="Todos")&&
   (!q||(p.title+" "+p.desc+" "+p.name+" "+p.category).toLowerCase().includes(q)));
  $("mural").innerHTML=posts.length?posts.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
-  :'<div class="card empty">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';}
+  :'<div class="card empty">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
+ renderTweets();renderDeck(posts);}
 function toggleShelf(id){const el=$(id.startsWith("extra-")?id:"shelf-"+id);if(el)el.hidden=!el.hidden;}
 function demoGuard(){if(DEMO){alert("🎭 Isto é uma AMOSTRA fictícia para demonstração. Saia do modo demo para usar o mural real.");return true;}return false;}
 async function contactVitrine(id){if(demoGuard())return;
@@ -757,8 +844,9 @@ $("ctabs").addEventListener("click",e=>{const b=e.target.closest("button[data-ta
 function navOn(id){document.querySelectorAll("nav.bottom button").forEach(x=>x.classList.toggle("on",x.id===id));}
 $("nav-mural").addEventListener("click",()=>{navOn("nav-mural");$("fcat").value="";setFilter("todos");window.scrollTo({top:0,behavior:"smooth"});});
 $("nav-hl").addEventListener("click",()=>{navOn("nav-hl");
- if($("hlwrap").hidden){alert("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
- else $("hlwrap").scrollIntoView({behavior:"smooth"});});
+ const target=V2?$("tweetwrap"):$("hlwrap");
+ if(!V2&&$("hlwrap").hidden){alert("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
+ else target.scrollIntoView({behavior:"smooth"});});
 $("nav-post").addEventListener("click",()=>openSheet("ov-post"));
 $("nav-super").addEventListener("click",()=>{navOn("nav-super");goSuper();});
 $("nav-company").addEventListener("click",()=>openSheet("ov-company"));
@@ -833,6 +921,19 @@ $("cpanel").addEventListener("click",async()=>{if(demoGuard())return;
    :'<p class="small">Nada publicado hoje ainda. Use a aba Vitrine HOJE para publicar as ofertas do dia — manutenção (acabou/remover/adicionar) fica no card e no formulário da Vitrine.</p>');
  $("vname").value=d.company.name;$("vneigh").value=d.company.neighborhood||"";});
 setInterval(()=>{if(!document.hidden&&!document.querySelector(".overlay.open"))load();},20000);
-setInterval(()=>{renderStories();},30000);
-streak();repostSelo();load();
+function applyV2(){document.body.classList.toggle("v2",V2);
+ $("v2chip").textContent=V2?"↩️ Voltar ao visual 1":"🎨 Testar visual 2";
+ $("v2chip").classList.toggle("on",V2);render();}
+$("v2chip").addEventListener("click",()=>{V2=!V2;
+ const u=new URL(location.href);if(V2)u.searchParams.set("v","2");else u.searchParams.delete("v");
+ history.replaceState(null,"",u);applyV2();window.scrollTo({top:0,behavior:"smooth"});});
+$("deckprev").addEventListener("click",()=>$("deck").scrollBy({left:-deckStep(),behavior:"smooth"}));
+$("decknext").addEventListener("click",()=>$("deck").scrollBy({left:deckStep(),behavior:"smooth"}));
+$("deck").addEventListener("scroll",()=>requestAnimationFrame(deckCount),{passive:true});
+(function(){const d=$("deck");let down=false,sx=0,sl=0;
+ d.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;down=true;sx=e.clientX;sl=d.scrollLeft;d.classList.add("dragging");});
+ window.addEventListener("pointermove",e=>{if(down)d.scrollLeft=sl-(e.clientX-sx);});
+ window.addEventListener("pointerup",()=>{down=false;d.classList.remove("dragging");});})();
+setInterval(()=>{renderStories();renderTweets();},30000);
+streak();repostSelo();if(V2)applyV2();load();
 </script></body></html>`;

@@ -377,3 +377,19 @@ console.log("✓ Republicar: contador visível e original sobe no mural; destaqu
   new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 }
 console.log("✓ Redesign: feed limpo, stories de destaques, nav inferior, formulários em modais");
+
+// página: visual 2 (?v=2) tweets + cards Tinder, padrão intacto
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/id="tweetwrap"/, /id="tweets"/, /id="deckwrap"/, /id="deck"/,
+    /Testar visual 2/, /Voltar ao visual 1/, /get\("v"\)==="2"/, /renderTweets/,
+    /renderDeck/, /tcardHtml/, /scroll-snap-type:x mandatory/, /deckprev/, /decknext/,
+    /body\.v2 #hlwrap\{display:none/, /deslize/])
+    assert.match(page, t);
+  // visual padrão continua: stories presentes e v2 é só classe/modo
+  assert.match(page, /id="stories"/);
+  const main = page.split("<main>")[1].split("</main>")[0];
+  assert.ok(!main.includes("<form"), "visual 2 também sem formulário na tela principal");
+  new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
+}
+console.log("✓ Visual 2: tweets de destaques no topo, cards Tinder horizontais, ?v=2 opcional");
