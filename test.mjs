@@ -364,3 +364,16 @@ assert.match(r.body.error, /expirado/);
 }
 console.log("✓ Republicar: consome o dia (postar depois 409), próprio recusado, resolvido/expirado recusado");
 console.log("✓ Republicar: contador visível e original sobe no mural; destaques seguem por tempo");
+
+// página: redesign rede social — feed limpo, stories, nav inferior, modais
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/nav class="bottom"/, /id="stories"/, /Destaques agora/, /ov-post/, /ov-company/,
+    /ov-filters/, /ov-help/, /bottom sheet|sheet/, /avatar/, /Buscar no mural/, /Postar/])
+    assert.match(page, t);
+  // nenhum formulário fora de modal: form só dentro de overlay
+  const main = page.split("<main>")[1].split("</main>")[0];
+  assert.ok(!main.includes("<form"), "tela principal sem formulário — só feed");
+  new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
+}
+console.log("✓ Redesign: feed limpo, stories de destaques, nav inferior, formulários em modais");

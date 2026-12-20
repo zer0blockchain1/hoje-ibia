@@ -380,64 +380,124 @@ export default {
 };
 
 const HTML = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>HOJE — ofertas e demandas de hoje em Ibiá</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fff8ec;color:#1d1a12}
-header{background:#111;color:#fff;padding:22px 16px 18px;text-align:center}
-.logo{font-size:44px;font-weight:900;letter-spacing:2px}.logo span{color:#ffb300}
-.tag{opacity:.9;margin-top:4px}.stats{margin-top:10px;font-size:14px;color:#ffd54f}
-main{max-width:720px;margin:0 auto;padding:14px}
-.aviso{background:#fff3cd;border:1px solid #ffca28;border-radius:12px;padding:10px 12px;font-size:14px}
-.card{background:#fff;border:1px solid #eee0c3;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(0,0,0,.05)}
-.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
-.oferta{background:#e6f7e9;color:#137333}.demanda{background:#e8f0fe;color:#1a56db}
-.cat{background:#fff3cd;color:#7a5b00}.selo{background:#111;color:#ffd54f}.aud{background:#e6f4ea;color:#137333}
-h2{margin:8px 0 4px;font-size:19px}.preco{font-weight:800;color:#137333}
-.meta{color:#666;font-size:13px}.match{background:#fff8e1;border-left:4px solid #ffb300;padding:8px 10px;border-radius:8px;font-size:14px;margin-top:8px}
-button{border:0;border-radius:12px;padding:11px 14px;font-weight:800;cursor:pointer;font-size:15px}
-.primary{background:#ffb300;color:#111;width:100%}.ghost{background:#f1ead9}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
-input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:12px;margin:5px 0 10px;font-size:16px;background:#fff}
-label{font-size:14px;font-weight:700}.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.filters button{padding:8px 12px}.on{background:#111!important;color:#fff}
-#msg{white-space:pre-wrap;font-weight:700;margin:10px 0}.small{font-size:13px;color:#666}
-footer{text-align:center;color:#777;font-size:13px;padding:20px}
-.vitrine-badge{background:#137333;color:#fff}.shelf{border-top:1px dashed #e0cf9f;margin-top:10px;padding-top:8px}
-.shelf label{display:flex;gap:8px;align-items:flex-start;font-weight:400;padding:7px 0;border-bottom:1px solid #f5ecd2}
+:root{--bg:#fff8ec;--ink:#1d1a12;--amber:#ffb300;--amber2:#ffd54f;--green:#137333;--blue:#1a56db;--line:#eee0c3;--mut:#6f6a5c}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:76px}
+header{position:sticky;top:0;z-index:30;background:#111;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px}
+.logo{font-size:26px;font-weight:900;letter-spacing:1px}.logo span{color:var(--amber)}
+.city{font-size:13px;opacity:.85}.headstats{margin-left:auto;font-size:12px;color:var(--amber2);text-align:right;line-height:1.35}
+.iconbtn{background:#262626;color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:17px;cursor:pointer;flex:none}
+main{max-width:640px;margin:0 auto;padding:10px 12px}
+.livebar{font-size:13px;color:var(--mut);padding:2px 2px 8px}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935;animation:pulse 1.2s infinite;vertical-align:middle}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.5)}50%{box-shadow:0 0 0 6px rgba(229,57,53,0)}}
+.demo-banner{background:#111;color:var(--amber2);border-radius:14px;padding:11px 12px;font-weight:800;text-align:center;margin:6px 0 10px;font-size:14px}
+.stories{display:flex;gap:14px;overflow-x:auto;padding:8px 2px 12px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story{flex:none;width:72px;text-align:center;background:none;border:0;cursor:pointer;padding:0;color:var(--ink)}
+.ring{width:64px;height:64px;margin:0 auto;border-radius:50%;padding:3px;background:conic-gradient(var(--amber),#e53935,var(--amber))}
+.ring-in{width:100%;height:100%;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:27px;border:2px solid #fff}
+.story b{display:block;font-size:11px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story span{font-size:11px;font-weight:800;color:#b26a00}
+.hl-title{font-size:15px;font-weight:900;margin:4px 2px 0}
+.searchbar{display:flex;gap:8px;margin:6px 0}
+.searchbar input{flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:99px;font-size:16px;background:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 13px;font-weight:700;cursor:pointer;font-size:14px}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.posthead{display:flex;gap:10px;align-items:center}
+.avatar{width:44px;height:44px;border-radius:50%;color:#fff;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;flex:none}
+.posthead .who{min-width:0}.posthead .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:var(--mut);font-size:12.5px}
+.badges{margin:9px 0 2px;display:flex;gap:5px;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:800}
+.oferta{background:#e6f7e9;color:var(--green)}.demanda{background:#e8f0fe;color:var(--blue)}
+.cat{background:#fff3cd;color:#7a5b00}.selo{background:#111;color:var(--amber2)}.aud{background:#e6f4ea;color:var(--green)}
+.vitrine-badge{background:var(--green);color:#fff}.repost-badge{background:#e8f0fe;color:var(--blue)}
+h2{margin:7px 0 4px;font-size:18px;line-height:1.3}.preco{font-weight:900;color:var(--green);font-size:19px;margin:6px 0}
+.card p{margin:6px 0;line-height:1.45}
+.count{font-weight:900;color:#b26a00;font-size:13px}
+.hl{border:2px solid var(--amber)}.expired{opacity:.55}
+.photo{width:100%;border-radius:14px;display:block;max-height:420px;object-fit:cover}
+.photowrap{position:relative;margin:8px 0}
+.price-overlay{position:absolute;left:10px;bottom:10px;background:var(--green);color:#fff;font-weight:900;font-size:21px;padding:6px 12px;border-radius:10px}
+.today-badge{position:absolute;right:10px;top:10px;background:#111;color:var(--amber2);font-weight:800;font-size:12px;padding:4px 9px;border-radius:99px}
+.match{background:#fff8e1;border-left:4px solid var(--amber);padding:8px 10px;border-radius:8px;font-size:14px}
+.actions{display:flex;gap:8px;margin-top:11px}
+button{font-family:inherit}
+.primary{background:var(--amber);color:#111;border:0;border-radius:12px;padding:12px 14px;font-weight:900;cursor:pointer;font-size:15px;flex:1}
+.ghost{background:#f4edda;border:0;border-radius:12px;padding:12px 13px;font-weight:800;cursor:pointer;font-size:14px}
+.shelf{border-top:1px dashed #e0cf9f;margin-top:10px;padding-top:8px}
+.shelf label{display:flex;gap:8px;align-items:flex-start;font-weight:400;padding:8px 0;border-bottom:1px solid #f5ecd2}
 .shelf input{width:auto;margin:3px 0 0}.soldout{color:#999;text-decoration:line-through}
 .mini{padding:5px 9px;font-size:12px;border-radius:8px}
-.demo-banner{background:#111;color:#ffd54f;border-radius:12px;padding:12px;font-weight:800;text-align:center;margin:12px 0}
-.hl{border:2px solid #ffb300;background:linear-gradient(180deg,#fff8e1,#fff)}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,179,0,.55)}50%{box-shadow:0 0 0 7px rgba(255,179,0,0)}}
-.hl-live{animation:pulse 1.6s infinite}.count{font-weight:900;color:#b26a00}
-.expired{opacity:.55}.photo{width:100%;border-radius:12px;display:block}
-.photowrap{position:relative}.price-overlay{position:absolute;left:10px;bottom:10px;background:#137333;color:#fff;
- font-weight:900;font-size:22px;padding:6px 12px;border-radius:10px}
-.today-badge{position:absolute;right:10px;top:10px;background:#111;color:#ffd54f;font-weight:800;
- font-size:12px;padding:4px 9px;border-radius:99px}
-.live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e53935;animation:pulse 1.2s infinite}
+.small{font-size:13px;color:var(--mut);line-height:1.45}
+.aviso{background:#fff3cd;border:1px solid #ffca28;border-radius:12px;padding:9px 11px;font-size:13px;margin:0 0 12px}
+.empty{text-align:center;padding:34px 16px;color:var(--mut)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#111;display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.bottom button{flex:1;background:none;border:0;color:#cfc9b8;font-size:11px;font-weight:700;cursor:pointer;padding:4px 2px;border-radius:12px}
+nav.bottom button .ic{display:block;font-size:21px;line-height:1.15}
+nav.bottom button.on{color:var(--amber2)}
+nav.bottom button.post .ic{background:var(--amber);color:#111;width:44px;height:44px;line-height:44px;border-radius:50%;margin:-16px auto 2px;font-size:26px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.overlay{position:fixed;inset:0;background:rgba(20,16,4,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:8px 18px 26px;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+.grab{width:44px;height:5px;border-radius:99px;background:#ddd;margin:8px auto 6px}
+.sheethead{display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#fff;padding:6px 0;z-index:2}
+.sheethead h2{margin:0;font-size:20px}.x{margin-left:auto;background:#f4edda;border:0;width:36px;height:36px;border-radius:50%;font-size:16px;cursor:pointer;flex:none}
+input,select,textarea{width:100%;padding:11px;border:1px solid #ddd;border-radius:12px;margin:5px 0 10px;font-size:16px;background:#fff;font-family:inherit}
+label{font-size:14px;font-weight:700}
+.seg{display:flex;background:#f4edda;border-radius:12px;padding:4px;gap:4px;margin:6px 0 12px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:9px;font-weight:800;cursor:pointer;font-size:14px}
+.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#msg,#vmsg,#cmsg,#vamsg,#rmsg{white-space:pre-wrap;font-weight:700;margin:10px 0}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1}
+footer{text-align:center;color:#999;font-size:12.5px;padding:16px 12px 8px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media(min-width:760px){body{padding-bottom:0}
+ nav.bottom{left:auto;right:18px;bottom:auto;top:64px;border-radius:18px;flex-direction:column;width:104px;padding:10px 6px}
+ nav.bottom button.post .ic{margin:0 auto 2px}
+ main{margin-right:max(12px,calc(50% - 320px))}}
 </style></head><body>
-<header><div class="logo">HOJE<span>.</span></div>
-<div class="tag">Ofertas e demandas de hoje, para quem precisa hoje. Ibiá e online.</div>
-<div class="stats" id="stats">Carregando o mural de hoje…</div>
-<div class="stats" id="streak"></div><div class="stats" id="reposted"></div></header>
+<header><div class="logo">HOJE<span>.</span></div><div class="city">📍 Ibiá<br>e online</div>
+<div class="headstats" id="headstats"></div>
+<button class="iconbtn" id="helpbtn" aria-label="Ajuda e conta">?</button></header>
 <main>
 <div id="demobanner"></div>
-<div class="row"><button class="ghost" id="demobtn">👀 Ver demonstração (amostra fictícia)</button>
-<button class="ghost" id="superbtn">🛒 Promoções de supermercado</button></div>
-<section class="card hl" id="hlbox" hidden><h2>⏱️ Destaques agora <span class="live-dot"></span></h2>
-<p class="small">Quem registra tempo entra aqui, do menor tempo restante para o maior. Acabou o tempo, sai dos destaques e fica no mural do dia. Destaque não se compra: é o relógio da necessidade.</p>
-<div id="highlights"></div></section>
+<div class="livebar" id="stats">Carregando o mural de hoje…</div>
+<div id="hlwrap" hidden><p class="hl-title">⏱️ Destaques agora <span class="live-dot"></span></p>
+<div class="stories" id="stories" role="list" aria-label="Destaques urgentes de hoje"></div></div>
+<div class="searchbar"><input id="search" type="search" placeholder="🔎 Buscar no mural de hoje…" aria-label="Buscar no mural de hoje">
+<button class="ghost" id="filterbtn" aria-label="Filtros avançados">Filtros</button></div>
+<div class="chips" id="filters" role="tablist">
+<button class="chip on" data-f="todos">Tudo de hoje</button><button class="chip" data-f="oferta">🟢 Ofertas</button>
+<button class="chip" data-f="demanda">🔵 Demandas</button><button class="chip" id="superchip">🛒 Promoções de supermercado</button>
+<button class="chip" id="demochip">👀 Demonstração</button></div>
 <section class="card" id="comparebox" hidden><h2>🛒 Comparando supermercados hoje</h2>
 <p class="small">Mesmo produto em mais de um mercado, do menor preço para o maior. Confira na prateleira: preço de hoje, pode acabar.</p>
 <div id="compare"></div></section>
+<div id="mural" aria-live="polite"></div>
 <p class="aviso">⚠️ <b>Nunca pague adiantado.</b> Combine, confira e pague na entrega ou no serviço feito. A HOJE conecta pessoas; não garante alcance, clientes ou vendas.</p>
-
-<section class="card"><h2>Postar hoje</h2>
+<footer>HOJE. Postou hoje, aparece hoje. Amanhã, posta de novo.</footer>
+</main>
+<nav class="bottom" aria-label="Navegação principal">
+<button id="nav-mural" class="on"><span class="ic">🏠</span>Mural</button>
+<button id="nav-hl"><span class="ic">⏱️</span>Destaques</button>
+<button id="nav-post" class="post"><span class="ic">+</span>Postar</button>
+<button id="nav-super"><span class="ic">🛒</span>Mercados</button>
+<button id="nav-company"><span class="ic">🏪</span>Empresa</button></nav>
+<!-- modal: postar -->
+<div class="overlay" id="ov-post" role="dialog" aria-modal="true" aria-label="Postar hoje"><div class="sheet">
+<div class="grab"></div><div class="sheethead"><h2>Postar hoje</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
 <p class="small">1 post por pessoa por dia. À meia-noite sai do mural. Amanhã, posta de novo.<br>🔁 <b>Ou posta, ou republica:</b> não tem nada para postar hoje? Republicar o post de outra pessoa (ex.: cachorro perdido) usa seu post do dia e faz aquele post subir no mural. Posição não se compra — é ajuda de verdade.</p>
 <form id="form">
-<label>Tipo</label><select id="type"><option value="oferta">🟢 Hoje eu ofereço</option><option value="demanda">🔵 Hoje eu procuro</option></select>
+<div class="seg" id="typeseg"><button type="button" data-t="oferta" class="on">🟢 Hoje eu ofereço</button><button type="button" data-t="demanda">🔵 Hoje eu procuro</button></div>
+<input type="hidden" id="type" value="oferta">
 <label>Categoria</label><select id="category">${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
 <label>Que tipo de post é?</label><select id="kind">
 <option value="normal">Normal</option><option value="cachorro">🐶 Cachorro perdido</option>
@@ -468,11 +528,22 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 <p class="small">Ex.: trator usado no Agro = alcance local para Produtores rurais. Online também pode ter público.</p>
 <label>WhatsApp com DDD (não aparece no card)</label><input id="whatsapp" inputmode="tel" placeholder="34 99999-9999" required>
 <label style="font-weight:400"><input type="checkbox" id="consent" style="width:auto"> Autorizo mostrar meu WhatsApp só a quem clicar em “Pedir conversa”.</label>
-<div id="msg"></div><button class="primary">Publicar no mural de hoje</button>
-</form></section>
-
-
-<section class="card"><h2>🛒 Vitrine HOJE — prateleira da empresa</h2>
+<div id="msg"></div><button class="primary" style="width:100%">Publicar no mural de hoje</button>
+</form></div></div>
+<!-- modal: empresa / vitrine -->
+<div class="overlay" id="ov-company" role="dialog" aria-modal="true" aria-label="Minha empresa na HOJE"><div class="sheet">
+<div class="grab"></div><div class="sheethead"><h2>🏪 Minha empresa na HOJE</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
+<div class="tabs seg" id="ctabs"><button type="button" data-tab="cad" class="on">Empresa</button><button type="button" data-tab="vit">🛒 Vitrine HOJE</button><button type="button" data-tab="pan">Painel</button></div>
+<div id="tab-cad">
+<p class="small">Cadastre a empresa uma vez (nome, setor, bairro, WhatsApp) e receba um código de acesso. Com ele você abre o painel, publica a Vitrine do dia e mantém as ofertas: adicionar, marcar “acabou”, remover e encerrar. Supermercado: use a categoria Supermercado na Vitrine para entrar na comparação do dia.</p>
+<form id="cform">
+<label>Nome da empresa</label><input id="cname" maxlength="40" placeholder="Ex.: Supermercado Central" required>
+<label>Setor</label><input id="csector" maxlength="40" placeholder="Ex.: Supermercado">
+<label>Bairro</label><input id="cneigh" maxlength="40" placeholder="Ex.: Centro">
+<label>WhatsApp da empresa com DDD</label><input id="cwhats" inputmode="tel" placeholder="34 99999-9999" required>
+<label style="font-weight:400"><input type="checkbox" id="cconsent" style="width:auto"> Autorizo mostrar o WhatsApp só a quem pedir conversa.</label>
+<div id="cmsg"></div><button class="primary" style="width:100%">Cadastrar empresa</button></form></div>
+<div id="tab-vit" hidden>
 <p class="small">Para mercado e empresa com várias promoções do dia: no mural aparece <b>1 card só</b> (“EMPRESA — N ofertas HOJE”) e a prateleira completa fica no perfil. No piloto está liberada para demonstração; será mensalidade de <b>R$ 147/mês</b> (fundador), sem taxa por oferta. Tudo expira à meia-noite.</p>
 <form id="vform">
 <label>Nome da empresa</label><input id="vname" maxlength="40" placeholder="Ex.: Supermercado Central" required>
@@ -484,45 +555,54 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 <p class="small">Item genérico sem preço/condição não entra. Limite opcional depois de “|”.</p>
 <label>WhatsApp da empresa com DDD (não aparece no card)</label><input id="vwhatsapp" inputmode="tel" placeholder="34 99999-9999" required>
 <label style="font-weight:400"><input type="checkbox" id="vconsent" style="width:auto"> Autorizo mostrar o WhatsApp só a quem pedir conversa.</label>
-<div id="vmsg"></div><button class="primary">Publicar Vitrine de hoje</button>
-</form>
-<hr style="border:none;border-top:1px solid #eee0c3;margin:16px 0">
+<div id="vmsg"></div><button class="primary" style="width:100%">Publicar Vitrine de hoje</button></form>
+<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
 <p class="small"><b>Já tem Vitrine hoje?</b> Adicione itens com o código da Vitrine + código de remoção. Para marcar “acabou” ou remover, use os botões na prateleira do seu card.</p>
 <input id="vid" placeholder="Código da Vitrine"><input id="vcode" placeholder="Código de remoção de 6 números">
 <textarea id="vadd" rows="3" placeholder="Novos itens, um por linha, com preço/condição"></textarea>
-<button class="ghost" id="vaddbtn" style="width:100%">Adicionar itens à Vitrine</button><div id="vamsg"></div>
-</section>
-
-<section class="card"><h2>🏪 Minha empresa na HOJE</h2>
-<p class="small">Cadastre a empresa uma vez (nome, setor, bairro, WhatsApp) e receba um código de acesso. Com ele você abre o painel, publica a Vitrine do dia e mantém as ofertas: adicionar, marcar “acabou”, remover e encerrar. Supermercado: use a categoria Supermercado na Vitrine para entrar na comparação do dia.</p>
-<form id="cform">
-<label>Nome da empresa</label><input id="cname" maxlength="40" placeholder="Ex.: Supermercado Central" required>
-<label>Setor</label><input id="csector" maxlength="40" placeholder="Ex.: Supermercado">
-<label>Bairro</label><input id="cneigh" maxlength="40" placeholder="Ex.: Centro">
-<label>WhatsApp da empresa com DDD</label><input id="cwhats" inputmode="tel" placeholder="34 99999-9999" required>
-<label style="font-weight:400"><input type="checkbox" id="cconsent" style="width:auto"> Autorizo mostrar o WhatsApp só a quem pedir conversa.</label>
-<div id="cmsg"></div><button class="primary">Cadastrar empresa</button></form>
-<hr style="border:none;border-top:1px solid #eee0c3;margin:16px 0">
+<button class="ghost" id="vaddbtn" style="width:100%">Adicionar itens à Vitrine</button><div id="vamsg"></div></div>
+<div id="tab-pan" hidden>
 <p class="small"><b>Painel da empresa</b> — código da empresa + código de acesso:</p>
 <input id="cid" placeholder="Código da empresa"><input id="ccode" placeholder="Código de acesso de 6 números">
 <button class="ghost" id="cpanel" style="width:100%">Abrir painel de hoje</button>
-<div id="cpanelout"></div></section>
-
-<div class="filters" id="filters">
-<button data-f="todos" class="on">Tudo de hoje</button><button data-f="oferta">Ofertas</button><button data-f="demanda">Demandas</button>
-<select id="fcat" style="width:auto;margin:0"><option value="">Todas categorias</option>${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
-<select id="faudience" style="width:auto;margin:0"><option value="">Todos os públicos</option>${AUDIENCES.filter(a=>a!=="Todos").map(a => `<option>${a}</option>`).join("")}</select>
-</div>
-<div id="mural"></div>
-<section class="card"><h2>Resolvido hoje?</h2>
+<div id="cpanelout"></div></div>
+</div></div>
+<!-- modal: filtros -->
+<div class="overlay" id="ov-filters" role="dialog" aria-modal="true" aria-label="Filtros"><div class="sheet">
+<div class="grab"></div><div class="sheethead"><h2>Filtros</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
+<label>Categoria</label><select id="fcat"><option value="">Todas categorias</option>${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
+<label>Público</label><select id="faudience"><option value="">Todos os públicos</option>${AUDIENCES.filter(a=>a!=="Todos").map(a => `<option>${a}</option>`).join("")}</select>
+<button class="primary" style="width:100%" data-close>Ver mural</button>
+</div></div>
+<!-- modal: ajuda / conta -->
+<div class="overlay" id="ov-help" role="dialog" aria-modal="true" aria-label="Ajuda"><div class="sheet">
+<div class="grab"></div><div class="sheethead"><h2>Como a HOJE funciona</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
+<p>☀️ <b>Só hoje:</b> postou hoje, aparece hoje. À meia-noite sai do mural.</p>
+<p>1️⃣ <b>1 post por pessoa por dia</b> — ou posta, ou republica. Posição não se compra.</p>
+<p>⏱️ <b>Destaques:</b> quem registra tempo entra na faixa urgente, do menor tempo para o maior.</p>
+<p>🤝 <b>Encontro:</b> oferta e demanda da mesma categoria se encontram, com o motivo escrito no card. O WhatsApp só aparece a quem pedir conversa.</p>
+<p>🚨 <b>Emergência médica: ligue 192 (SAMU) ou 193 (Bombeiros) primeiro.</b></p>
+<p id="streak"></p><p id="reposted"></p>
+<button class="ghost" id="demobtn" style="width:100%">👀 Ver demonstração (amostra fictícia)</button>
+<hr style="border:none;border-top:1px solid var(--line);margin:16px 0">
+<h2>Resolvido hoje?</h2>
 <p class="small">Use o código de remoção que você recebeu ao postar.</p>
 <input id="rid" placeholder="Código do post"><input id="rcode" placeholder="Código de remoção de 6 números">
-<button class="ghost" id="resolve">Marcar resolvido</button><div id="rmsg"></div></section>
-</main><footer>HOJE. Postou hoje, aparece hoje. Amanhã, posta de novo.</footer>
+<button class="ghost" id="resolve" style="width:100%">Marcar resolvido</button><div id="rmsg"></div>
+</div></div>
+<!-- modal: detalhe do post -->
+<div class="overlay" id="ov-post-detail" role="dialog" aria-modal="true" aria-label="Detalhe do post"><div class="sheet">
+<div class="grab"></div><div class="sheethead"><h2>Destaque de hoje</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
+<div id="detailout"></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",DEMO=false,PHOTO="";
+let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",DEMO=false,PHOTO="",QUERY="";
+function openSheet(id){$(id).classList.add("open");document.body.style.overflow="hidden";}
+function closeSheets(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));document.body.style.overflow="";}
+document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)closeSheets();}));
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeSheets));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheets();});
 function demoData(){const now=Date.now(),min=6e4;
  const mk=(id,type,category,title,desc,price,name,kind,dur,extra)=>({id,type,category,title,desc,price,
   city:"Ibiá",neighborhood:"",reach:"local",audience:"Todos",name,createdAt:now-id*7*min,priceClear:!!price,
@@ -564,12 +644,17 @@ function bumpStreak(){const today=new Date().toLocaleDateString("en-CA",{timeZon
  s={last:today,count:s.last===y?(s.count||0)+1:1};localStorage.setItem("hoje-streak",JSON.stringify(s));}streak();}
 async function load(){if(DEMO){DATA=demoData();}
  else{const r=await fetch("/api/posts");DATA=await r.json();}
- $("stats").innerHTML=(DEMO?"🎭 AMOSTRA fictícia — cenário de ~5.000 usuários em Ibiá (não são dados reais)<br>":"")+
-  '<span class="live-dot"></span> Acontecendo agora: '+DATA.stats.posts+" post(s) hoje • ⏱️ "+
-  (DATA.stats.destaques||0)+" destaque(s) • 🤝 "+DATA.stats.encontros+" encontro(s) possível(is) • 🔁 "+(DATA.stats.republicacoes||0)+" republicação(ões)";
- renderHighlights();renderCompare();render();}
+ $("headstats").innerHTML=DATA.stats.posts+" hoje • ⏱️ "+(DATA.stats.destaques||0)+"<br>🤝 "+DATA.stats.encontros+" • 🔁 "+(DATA.stats.republicacoes||0);
+ $("stats").innerHTML='<span class="live-dot"></span> <b>Acontecendo agora</b> em Ibiá: '+DATA.stats.posts+" post(s) • "+(DATA.stats.destaques||0)+" destaque(s) • "+DATA.stats.encontros+" encontro(s) possível(is) • "+(DATA.stats.republicacoes||0)+" republicação(ões)"+
+  (DEMO?"<br>🎭 AMOSTRA fictícia — cenário de ~5.000 usuários em Ibiá (não são dados reais)":"");
+ renderStories();renderCompare();render();}
 function remaining(p){const ms=p.expiresAt-Date.now();if(ms<=0)return "tempo encerrado";
  const m=Math.ceil(ms/6e4);return m<60?("⏱️ faltam "+m+" min"):("⏱️ faltam "+Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"));}
+function ago(ts){const m=Math.max(0,Math.floor((Date.now()-ts)/6e4));
+ return m<1?"agora":m<60?("há "+m+" min"):("há "+Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"));}
+const AVCOLORS=["#e65100","#137333","#1a56db","#7b1fa2","#c2185b","#00838f","#5d4037","#3949ab"];
+function avatar(name){const n=String(name||"H").trim();let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;
+ return '<span class="avatar" style="background:'+AVCOLORS[h%AVCOLORS.length]+'" aria-hidden="true">'+esc(n[0].toUpperCase())+"</span>";}
 function cardHtml(p,ms){let shelf="";
   if(p.isVitrine){
    shelf='<div class="shelf" id="shelf-'+p.id+'" hidden><p class="small"><b>Prateleira de hoje</b> — marque o que você quer e peça conversa com sua lista:</p>'+
@@ -577,41 +662,51 @@ function cardHtml(p,ms){let shelf="";
      '<span class="'+(i.soldOut?"soldout":"")+'">'+esc(i.label)+(i.limit?' <span class="meta">('+esc(i.limit)+')</span>':"")+(i.soldOut?" — acabou":"")+'</span>'+
      '<span style="margin-left:auto;white-space:nowrap"><button type="button" class="ghost mini" onclick="vitem(\\''+p.id+'\\',\\''+i.id+'\\',\\'soldout\\')">acabou</button> '+
      '<button type="button" class="ghost mini" onclick="vitem(\\''+p.id+'\\',\\''+i.id+'\\',\\'remove\\')">remover</button></span></label>').join("")+
-    '<div class="row" style="margin-top:10px"><button class="primary" onclick="contactVitrine(\\''+p.id+'\\')">Pedir conversa com minha lista</button></div></div>';
+    '<div class="actions"><button class="primary" onclick="contactVitrine(\\''+p.id+'\\')">Pedir conversa com minha lista</button></div></div>';
   }
   const extra=(p.extraItems&&p.extraItems.length)
    ?'<div class="shelf" id="extra-'+p.id+'" hidden><p class="small"><b>Lista completa</b> (o principal está no card):</p>'+
      p.extraItems.map(x=>'<p>• '+esc(x)+"</p>").join("")+"</div>":"";
-  const photo=p.photo?'<div class="photowrap"><img class="photo" src="'+p.photo+'" alt="Foto de hoje">'+
+  const photo=p.photo?'<div class="photowrap"><img class="photo" src="'+p.photo+'" alt="Foto de hoje" loading="lazy">'+
    '<span class="today-badge">📷 foto de hoje</span>'+
    (p.price?'<span class="price-overlay">HOJE '+esc(p.price)+"</span>":"")+"</div>":"";
-  return '<article class="card'+(p.highlight?" hl hl-live":"")+(p.highlightExpired?" expired":"")+'">'+
-  '<span class="badge '+p.type+'">'+(p.type==="oferta"?"🟢 OFERTA":"🔵 DEMANDA")+'</span> '+
-  '<span class="badge cat">'+esc(p.category)+'</span> '+(p.isVitrine?'<span class="badge vitrine-badge">🛒 Vitrine HOJE</span> ':"")+
-  ((p.kind&&p.kind!=="normal")?'<span class="badge selo">'+esc(p.kindLabel)+"</span> ":"")+
-  (p.highlight?'<span class="count">'+remaining(p)+"</span> ":"")+
-  (p.highlightExpired?'<span class="meta">destaque encerrado — segue no mural de hoje</span> ':"")+
-  ((p.audience&&p.audience!=="Todos")?'<span class="badge aud">🎯 Para '+esc(p.audience)+'</span> ':"")+(p.priceClear?'<span class="badge selo">✓ Preço claro</span> ':"")+
-  (p.reposts?'<span class="badge" style="background:#e8f0fe;color:#1a56db">🔁 '+p.reposts+(p.reposts===1?" republicação":" republicações")+"</span>":"")+
+  return '<article class="card'+(p.highlight?" hl":"")+(p.highlightExpired?" expired":"")+'" id="card-'+p.id+'">'+
+  '<div class="posthead">'+avatar(p.name)+'<div class="who"><b>'+esc(p.name)+'</b>'+
+  '<span class="meta">'+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+(p.reach==="online"?" • online":"")+" • "+ago(p.createdAt)+"</span></div>"+
+  (p.highlight?'<span class="count" style="margin-left:auto">'+remaining(p)+"</span>":"")+"</div>"+
+  '<div class="badges"><span class="badge '+p.type+'">'+(p.type==="oferta"?"🟢 OFERTA":"🔵 DEMANDA")+'</span>'+
+  '<span class="badge cat">'+esc(p.category)+'</span>'+(p.isVitrine?'<span class="badge vitrine-badge">🛒 Vitrine HOJE</span>':"")+
+  ((p.kind&&p.kind!=="normal")?'<span class="badge selo">'+esc(p.kindLabel)+"</span>":"")+
+  ((p.audience&&p.audience!=="Todos")?'<span class="badge aud">🎯 Para '+esc(p.audience)+"</span>":"")+
+  (p.priceClear?'<span class="badge selo">✓ Preço claro</span>':"")+
+  (p.reposts?'<span class="badge repost-badge">🔁 '+p.reposts+(p.reposts===1?" republicação":" republicações")+"</span>":"")+"</div>"+
+  (p.highlightExpired?'<p class="meta">destaque encerrado — segue no mural de hoje</p>':"")+
   "<h2>"+esc(p.title)+"</h2>"+photo+(p.desc?"<p>"+esc(p.desc)+"</p>":"")+
   (p.price&&!p.photo?'<p class="preco">'+esc(p.price)+"</p>":"")+
-  '<p class="meta">'+esc(p.name)+" • "+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+(p.reach==="online"?" • online":"")+" • código "+esc(p.id)+"</p>"+
   (ms||[]).map(m=>'<p class="match">🤝 '+esc(m.reason)+"</p>").join("")+shelf+extra+
-  '<div class="row">'+(p.isVitrine
+  '<div class="actions">'+(p.isVitrine
     ? '<button class="primary" onclick="toggleShelf(\\''+p.id+'\\')">Ver prateleira completa ('+p.itemCount+' ofertas)</button>'
-    : '<button class="primary" onclick="contact(\\''+p.id+'\\')">Pedir conversa no WhatsApp</button>')+
+    : '<button class="primary" onclick="contact(\\''+p.id+'\\')">💬 Pedir conversa</button>')+
   ((p.extraItems&&p.extraItems.length)?'<button class="ghost" onclick="toggleShelf(\\'extra-'+p.id+'\\')">+'+p.extraItems.length+" na lista</button>":"")+
-  '<button class="ghost" onclick="repost(\\''+p.id+'\\',this)">🔁 Republicar</button>'+
-  '<button class="ghost" onclick="report(\\''+p.id+'\\',this)">Denunciar</button></div></article>';}
-function renderHighlights(){const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
- $("hlbox").hidden=!hs.length;$("highlights").innerHTML=hs.map(p=>cardHtml(p,[])).join("");}
+  '<button class="ghost" onclick="repost(\\''+p.id+'\\',this)" aria-label="Republicar: usa seu post do dia">🔁 Republicar</button>'+
+  '<button class="ghost" onclick="report(\\''+p.id+'\\',this)" aria-label="Denunciar">⚑</button></div></article>';}
+function storyEmoji(p){const k=String(p.kindLabel||"");const m=k.match(/^\\S+/);
+ return (p.kind&&p.kind!=="normal"&&m)?m[0]:(p.type==="oferta"?"🟢":"🔵");}
+function renderStories(){const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
+ $("hlwrap").hidden=!hs.length;
+ $("stories").innerHTML=hs.map(p=>'<button class="story" role="listitem" onclick="openPost(\\''+p.id+'\\')" aria-label="Destaque: '+esc(p.title)+", "+remaining(p)+'">'+
+  '<span class="ring"><span class="ring-in">'+storyEmoji(p)+'</span></span><b>'+esc(p.name)+"</b><span>"+remaining(p).replace("⏱️ ","")+"</span></button>").join("");}
+function openPost(id){const p=DATA.posts.find(x=>String(x.id)===String(id));if(!p)return;
+ $("detailout").innerHTML=cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id));openSheet("ov-post-detail");}
 function renderCompare(){const cs=DATA.compare||[];$("comparebox").hidden=!cs.length;
  $("compare").innerHTML=cs.map(g=>'<p><b>'+esc(g[0].product)+"</b><br>"+
   g.map((x,i)=>(i===0?"🏆 ":"")+esc(x.company)+": <b>"+esc(x.priceLabel)+"</b>").join(" • ")+"</p>").join("");}
-function render(){const cat=$("fcat").value,aud=$("faudience").value;
- const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat)&&(!aud||p.audience===aud||p.audience==="Todos"));
+function render(){const cat=$("fcat").value,aud=$("faudience").value,q=QUERY.toLowerCase();
+ const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat)&&
+  (!aud||p.audience===aud||p.audience==="Todos")&&
+  (!q||(p.title+" "+p.desc+" "+p.name+" "+p.category).toLowerCase().includes(q)));
  $("mural").innerHTML=posts.length?posts.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
-  :'<div class="card">Nada por aqui ainda hoje. Seja a primeira pessoa a postar. ☀️</div>';}
+  :'<div class="card empty">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';}
 function toggleShelf(id){const el=$(id.startsWith("extra-")?id:"shelf-"+id);if(el)el.hidden=!el.hidden;}
 function demoGuard(){if(DEMO){alert("🎭 Isto é uma AMOSTRA fictícia para demonstração. Saia do modo demo para usar o mural real.");return true;}return false;}
 async function contactVitrine(id){if(demoGuard())return;
@@ -643,12 +738,31 @@ async function repost(id,btn){if(demoGuard())return;
  const card=DATA.posts.find(x=>x.id===id);
  localStorage.setItem("hoje-repost",JSON.stringify({date:today,title:card?card.title:""}));
  repostSelo();alert(d.message);load();}
-async function report(id,btn){if(demoGuard())return;if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Confirmar denúncia?";return;}
+async function report(id,btn){if(demoGuard())return;if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Confirmar?";return;}
  await fetch("/api/report",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
  alert("Denúncia registrada. Obrigado.");load();}
-$("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(!b)return;
- FILTER=b.dataset.f;document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("on",x===b));render();});
+function setFilter(f){FILTER=f;document.querySelectorAll("#filters .chip[data-f]").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();}
+$("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(b)setFilter(b.dataset.f);});
+$("search").addEventListener("input",e=>{QUERY=e.target.value.trim();render();});
+$("filterbtn").addEventListener("click",()=>openSheet("ov-filters"));
 $("fcat").addEventListener("change",render);$("faudience").addEventListener("change",render);
+function goSuper(){$("fcat").value="Supermercado";setFilter("todos");
+ $("comparebox").scrollIntoView({behavior:"smooth"});}
+$("superchip").addEventListener("click",goSuper);
+$("typeseg").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;
+ $("type").value=b.dataset.t;document.querySelectorAll("#typeseg button").forEach(x=>x.classList.toggle("on",x===b));});
+$("ctabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b)return;
+ document.querySelectorAll("#ctabs button").forEach(x=>x.classList.toggle("on",x===b));
+ ["cad","vit","pan"].forEach(t=>$("tab-"+t).hidden=t!==b.dataset.tab);});
+function navOn(id){document.querySelectorAll("nav.bottom button").forEach(x=>x.classList.toggle("on",x.id===id));}
+$("nav-mural").addEventListener("click",()=>{navOn("nav-mural");$("fcat").value="";setFilter("todos");window.scrollTo({top:0,behavior:"smooth"});});
+$("nav-hl").addEventListener("click",()=>{navOn("nav-hl");
+ if($("hlwrap").hidden){alert("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
+ else $("hlwrap").scrollIntoView({behavior:"smooth"});});
+$("nav-post").addEventListener("click",()=>openSheet("ov-post"));
+$("nav-super").addEventListener("click",()=>{navOn("nav-super");goSuper();});
+$("nav-company").addEventListener("click",()=>openSheet("ov-company"));
+$("helpbtn").addEventListener("click",()=>{streak();repostSelo();openSheet("ov-help");});
 $("form").addEventListener("submit",async e=>{e.preventDefault();$("msg").textContent="Publicando…";
  if(demoGuard()){$("msg").textContent="";return;}
  const body={type:$("type").value,category:$("category").value,title:$("title").value,desc:$("desc").value,
@@ -662,11 +776,13 @@ $("form").addEventListener("submit",async e=>{e.preventDefault();$("msg").textCo
  bumpStreak();
  $("msg").textContent="✅ Publicado! Código do post: "+d.id+" • Código de remoção: "+d.removalCode+" (guarde!)"+
   (d.matches.length?"\\n🤝 Já há encontro possível: "+d.matches.map(m=>m.reason).join(" "):"\\nAinda sem encontro — ele aparece no mural quando surgir o par de hoje.");
- e.target.reset();$("city").value="Ibiá";PHOTO="";$("photoprev").innerHTML="";load();});
+ e.target.reset();$("city").value="Ibiá";$("type").value="oferta";
+ document.querySelectorAll("#typeseg button").forEach(x=>x.classList.toggle("on",x.dataset.t==="oferta"));
+ PHOTO="";$("photoprev").innerHTML="";load();
+ setTimeout(()=>{closeSheets();window.scrollTo({top:0,behavior:"smooth"});},1600);});
 $("resolve").addEventListener("click",async()=>{const r=await fetch("/api/resolve",{method:"POST",
  headers:{"content-type":"application/json"},body:JSON.stringify({id:$("rid").value.trim(),code:$("rcode").value.trim()})});
  const d=await r.json();$("rmsg").textContent=d.message||d.error||"";if(r.ok)load();});
-
 $("vform").addEventListener("submit",async e=>{e.preventDefault();$("vmsg").textContent="Publicando Vitrine…";
  if(demoGuard()){$("vmsg").textContent="";return;}
  const body={name:$("vname").value,category:$("vcategory").value,city:$("vcity").value,neighborhood:$("vneigh").value,
@@ -691,13 +807,14 @@ $("photo").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
   PHOTO=cv.toDataURL("image/jpeg",0.72);
   $("photoprev").innerHTML='<div class="photowrap"><img class="photo" src="'+PHOTO+'"><span class="today-badge">📷 foto de hoje</span></div><p class="small">Comprimida no aparelho. Some em até 24h.</p>';
   URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);});
-$("demobtn").addEventListener("click",()=>{DEMO=!DEMO;
+function toggleDemo(){DEMO=!DEMO;
  $("demobtn").textContent=DEMO?"✅ Sair da demonstração (voltar ao mural real)":"👀 Ver demonstração (amostra fictícia)";
+ $("demochip").classList.toggle("on",DEMO);
  $("demobanner").innerHTML=DEMO?'<div class="demo-banner">🎭 AMOSTRA — dados fictícios para demonstração.<br>Nada aqui é real: mercados, pessoas e preços são inventados para mostrar como a HOJE fica com a cidade dentro.</div>':"";
- load();});
-if(new URLSearchParams(location.search).get("demo")==="1")$("demobtn").click();
-$("superbtn").addEventListener("click",()=>{$("fcat").value="Supermercado";render();
- $("comparebox").scrollIntoView({behavior:"smooth"});});
+ load();}
+$("demobtn").addEventListener("click",()=>{closeSheets();toggleDemo();});
+$("demochip").addEventListener("click",toggleDemo);
+if(new URLSearchParams(location.search).get("demo")==="1")toggleDemo();
 $("cform").addEventListener("submit",async e=>{e.preventDefault();if(demoGuard())return;
  const r=await fetch("/api/company",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({name:$("cname").value,sector:$("csector").value,neighborhood:$("cneigh").value,
@@ -713,9 +830,9 @@ $("cpanel").addEventListener("click",async()=>{if(demoGuard())return;
  if(!r.ok){$("cpanelout").innerHTML='<p class="small">⚠️ '+esc(d.error||"Não deu.")+"</p>";return;}
  $("cpanelout").innerHTML='<p><b>'+esc(d.company.name)+"</b> • "+esc(d.company.sector)+" • "+esc(d.company.neighborhood||d.company.city)+"</p>"+
   (d.today.length?d.today.map(p=>cardHtml(p,[])).join("")
-   :'<p class="small">Nada publicado hoje ainda. Use a Vitrine HOJE acima para publicar as ofertas do dia — manutenção (acabou/remover/adicionar) fica no card e no formulário da Vitrine.</p>');
+   :'<p class="small">Nada publicado hoje ainda. Use a aba Vitrine HOJE para publicar as ofertas do dia — manutenção (acabou/remover/adicionar) fica no card e no formulário da Vitrine.</p>');
  $("vname").value=d.company.name;$("vneigh").value=d.company.neighborhood||"";});
-setInterval(()=>{if(!document.hidden)load();},20000);
-setInterval(()=>{renderHighlights();},30000);
+setInterval(()=>{if(!document.hidden&&!document.querySelector(".overlay.open"))load();},20000);
+setInterval(()=>{renderStories();},30000);
 streak();repostSelo();load();
 </script></body></html>`;
