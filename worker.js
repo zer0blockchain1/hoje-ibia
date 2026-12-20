@@ -495,6 +495,31 @@ body.v2 #tweetwrap,body.v2 #deckwrap{display:block}
 .tbody .ghost{border-radius:99px;padding:15px 16px}
 body.v2 .muraltitle{display:block}
 .muraltitle{display:none}
+/* ===== Visual 3 (?v=3): só cards horizontais + destaques em pílulas ===== */
+#pillwrap{display:none}
+body.v3 #hlwrap,body.v3 #tweetwrap,body.v3 .livebar,body.v3 .headstats,
+body.v3 .searchbar,body.v3 .chips,body.v3 #comparebox,body.v3 .muraltitle,
+body.v3 #mural,body.v3 .aviso,body.v3 footer{display:none!important}
+body.v3 #pillwrap,body.v3 #deckwrap{display:block}
+body.v3 header{padding:7px 14px}
+body.v3 main{padding:6px 8px}
+body.v3 .demo-banner{padding:7px 10px;font-size:12.5px;margin:4px 0 6px}
+.pills{display:flex;gap:7px;overflow-x:auto;padding:5px 2px 7px;scrollbar-width:none;align-items:center}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;display:flex;align-items:center;gap:6px;max-width:230px;background:#111;color:#fff;border:1.5px solid var(--amber);border-radius:99px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:700}
+.pill .pt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill .pc{color:var(--amber2);font-weight:900;white-space:nowrap;font-size:12px}
+.pill.urgent{border-color:#e53935}
+.pill.urgent .pc{color:#ff8a80}
+.pill-label{flex:none;font-weight:900;font-size:13px}
+body.v3 .deckhead{margin:0 4px 2px}
+body.v3 .deckhead .hl-title{font-size:13.5px;color:var(--mut)}
+body.v3 .deck{padding:2px 0 10px}
+body.v3 .tcard{flex-basis:min(94%,460px)}
+body.v3 .tphoto{height:min(54dvh,440px)}
+#menubtn{display:none}
+body.v3 #menubtn{display:block}
+.secchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 
 @media(min-width:760px){body{padding-bottom:0}
  nav.bottom{left:auto;right:18px;bottom:auto;top:64px;border-radius:18px;flex-direction:column;width:104px;padding:10px 6px}
@@ -503,10 +528,12 @@ body.v2 .muraltitle{display:block}
 </style></head><body>
 <header><div class="logo">HOJE<span>.</span></div><div class="city">📍 Ibiá<br>e online</div>
 <div class="headstats" id="headstats"></div>
+<button class="iconbtn" id="menubtn" aria-label="Ver tudo: mural, busca, mercados e visuais">☰</button>
 <button class="iconbtn" id="helpbtn" aria-label="Ajuda e conta">?</button></header>
 <main>
 <div id="demobanner"></div>
 <div class="livebar" id="stats">Carregando o mural de hoje…</div>
+<div id="pillwrap"><div class="pills" id="pills" role="list" aria-label="Destaques urgentes, toque para abrir"></div></div>
 <div id="tweetwrap"><p class="hl-title">⏱️ Destaques agora <span class="live-dot"></span></p>
 <div class="tweets" id="tweets" role="list" aria-label="Destaques de hoje em lista rápida"></div></div>
 <div id="hlwrap" hidden><p class="hl-title">⏱️ Destaques agora <span class="live-dot"></span></p>
@@ -516,7 +543,7 @@ body.v2 .muraltitle{display:block}
 <div class="chips" id="filters" role="tablist">
 <button class="chip on" data-f="todos">Tudo de hoje</button><button class="chip" data-f="oferta">🟢 Ofertas</button>
 <button class="chip" data-f="demanda">🔵 Demandas</button><button class="chip" id="superchip">🛒 Promoções de supermercado</button>
-<button class="chip" id="demochip">👀 Demonstração</button><button class="chip" id="v2chip">🎨 Testar visual 2</button></div>
+<button class="chip" id="demochip">👀 Demonstração</button><button class="chip" id="v2chip">🎨 Testar visual 2</button><button class="chip" id="v3chip">🎨 Testar visual 3</button></div>
 <div id="deckwrap"><div class="deckhead"><p class="hl-title">☀️ Hoje em Ibiá — deslize</p>
 <div class="decknav"><button id="deckprev" aria-label="Card anterior">‹</button><span id="deckcount"></span><button id="decknext" aria-label="Próximo card">›</button></div></div>
 <div class="deck" id="deck" aria-label="Cards de hoje, rolagem horizontal"></div></div>
@@ -534,6 +561,26 @@ body.v2 .muraltitle{display:block}
 <button id="nav-post" class="post"><span class="ic">+</span>Postar</button>
 <button id="nav-super"><span class="ic">🛒</span>Mercados</button>
 <button id="nav-company"><span class="ic">🏪</span>Empresa</button></nav>
+<!-- tela secundária (visual 3): tudo que saiu da tela principal -->
+<div class="overlay" id="ov-secondary" role="dialog" aria-modal="true" aria-label="Ver tudo"><div class="sheet">
+<div class="grab"></div><div class="sheethead"><h2>☀️ Tudo de hoje</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
+<input id="search2" type="search" placeholder="🔎 Buscar no mural de hoje…" aria-label="Buscar no mural de hoje">
+<div class="secchips" id="filters2">
+<button class="chip on" data-f2="todos">Tudo de hoje</button><button class="chip" data-f2="oferta">🟢 Ofertas</button>
+<button class="chip" data-f2="demanda">🔵 Demandas</button><button class="chip" id="superchip2">🛒 Supermercados</button>
+<button class="chip" id="filterbtn2">Filtros avançados</button><button class="chip" id="demochip2">👀 Demonstração</button></div>
+<section class="card" id="comparebox2" hidden><h2>🛒 Comparando supermercados hoje</h2>
+<p class="small">Mesmo produto em mais de um mercado, do menor preço para o maior. Confira na prateleira: preço de hoje, pode acabar.</p>
+<div id="compare2"></div></section>
+<p class="hl-title">🧱 Mural completo de hoje</p>
+<div id="mural2"></div>
+<p class="aviso">⚠️ <b>Nunca pague adiantado.</b> Combine, confira e pague na entrega ou no serviço feito. A HOJE conecta pessoas; não garante alcance, clientes ou vendas.</p>
+<p class="hl-title">🎨 Visual da tela principal</p>
+<div class="secchips">
+<button class="chip" data-visual="1">Visual 1 · stories + feed</button>
+<button class="chip" data-visual="2">Visual 2 · tweets + cards</button>
+<button class="chip" data-visual="3">Visual 3 · só cards</button></div>
+</div></div>
 <!-- modal: postar -->
 <div class="overlay" id="ov-post" role="dialog" aria-modal="true" aria-label="Postar hoje"><div class="sheet">
 <div class="grab"></div><div class="sheethead"><h2>Postar hoje</h2><button class="x" data-close aria-label="Fechar">✕</button></div>
@@ -642,6 +689,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",DEMO=false,PHOTO="",QUERY="";
 let V2=new URLSearchParams(location.search).get("v")==="2";
+let V3=new URLSearchParams(location.search).get("v")==="3";
 function openSheet(id){$(id).classList.add("open");document.body.style.overflow="hidden";}
 function closeSheets(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));document.body.style.overflow="";}
 document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)closeSheets();}));
@@ -744,13 +792,20 @@ function openPost(id){const p=DATA.posts.find(x=>String(x.id)===String(id));if(!
  $("detailtitle").textContent=p.highlight?"Destaque de hoje":"Post de hoje";
  $("detailout").innerHTML=cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id));openSheet("ov-post-detail");}
 
-function renderTweets(){if(!V2)return;
+function renderTweets(){if(!V2||V3)return;
  const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
  $("tweets").innerHTML=hs.length?hs.map(p=>'<button class="tweet" role="listitem" onclick="openPost(\\''+p.id+'\\')" aria-label="Abrir destaque: '+esc(p.title)+'">'+
   avatar(p.name)+'<span class="tx"><b>'+esc(p.name)+'</b> <span class="tm">'+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+" • "+ago(p.createdAt)+
   (p.reposts?" • 🔁 "+p.reposts:"")+'</span><span class="tt">'+storyEmoji(p)+" "+esc(p.title)+(p.price?" — "+esc(p.price):"")+"</span></span>"+
   '<span class="left">'+remaining(p).replace("⏱️ ","")+"</span></button>").join("")
   :'<p class="small" style="padding:12px 14px;margin:0">Nenhum destaque agora. Destaque é quem registra tempo — 15 min, 30 min, 1h…</p>';}
+function renderPills(){if(!V3)return;
+ const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
+ $("pillwrap").style.display=hs.length?"block":"none";
+ $("pills").innerHTML='<span class="pill-label">⏱️ <span class="live-dot"></span></span>'+hs.map(p=>{
+  const mins=Math.ceil((p.expiresAt-Date.now())/6e4);
+  return '<button class="pill'+(mins<=30?" urgent":"")+'" role="listitem" onclick="openPost(\\''+p.id+'\\')" aria-label="Abrir destaque: '+esc(p.title)+", "+remaining(p)+'">'+
+  storyEmoji(p)+'<span class="pt">'+esc(p.title)+(p.price?" — "+esc(p.price):"")+'</span><span class="pc">'+remaining(p).replace("⏱️ faltam ","")+"</span></button>";}).join("");}
 function deckEmoji(p){if(p.isVitrine)return "🛒";const e=storyEmoji(p);
  return (e==="🟢"||e==="🔵")?(p.type==="oferta"?"🟢":"🔵"):e;}
 function tcardHtml(p,ms){
@@ -777,23 +832,26 @@ function tcardHtml(p,ms){
   ((p.extraItems&&p.extraItems.length)?'<button class="ghost" onclick="openPost(\\''+p.id+'\\')">+'+p.extraItems.length+" na lista</button>":"")+
   '<button class="ghost" onclick="repost(\\''+p.id+'\\',this)" aria-label="Republicar: usa seu post do dia">🔁</button>'+
   '<button class="ghost" onclick="report(\\''+p.id+'\\',this)" aria-label="Denunciar">⚑</button></div></div></article>';}
-function renderDeck(posts){if(!V2)return;
+function renderDeck(posts){if(!V2&&!V3)return;
  $("deck").innerHTML=posts.length?posts.map(p=>tcardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
   :'<div class="card empty" style="flex:1">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
  deckCount();}
 function deckStep(){const c=$("deck").querySelector(".tcard");return c?c.offsetWidth+14:$("deck").clientWidth;}
 function deckCount(){const d=$("deck"),n=d.querySelectorAll(".tcard").length;
  $("deckcount").textContent=n?((Math.min(n,Math.round(d.scrollLeft/deckStep())+1))+" / "+n):"";}
-function renderCompare(){const cs=DATA.compare||[];$("comparebox").hidden=!cs.length;
- $("compare").innerHTML=cs.map(g=>'<p><b>'+esc(g[0].product)+"</b><br>"+
-  g.map((x,i)=>(i===0?"🏆 ":"")+esc(x.company)+": <b>"+esc(x.priceLabel)+"</b>").join(" • ")+"</p>").join("");}
+function renderCompare(){const cs=DATA.compare||[];$("comparebox").hidden=!cs.length;$("comparebox2").hidden=!cs.length;
+ const html=cs.map(g=>'<p><b>'+esc(g[0].product)+"</b><br>"+
+  g.map((x,i)=>(i===0?"🏆 ":"")+esc(x.company)+": <b>"+esc(x.priceLabel)+"</b>").join(" • ")+"</p>").join("");
+ $("compare").innerHTML=html;$("compare2").innerHTML=html;}
 function render(){const cat=$("fcat").value,aud=$("faudience").value,q=QUERY.toLowerCase();
  const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat)&&
   (!aud||p.audience===aud||p.audience==="Todos")&&
   (!q||(p.title+" "+p.desc+" "+p.name+" "+p.category).toLowerCase().includes(q)));
- $("mural").innerHTML=posts.length?posts.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
+ const muralHtml=posts.length?posts.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
   :'<div class="card empty">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
- renderTweets();renderDeck(posts);}
+ $("mural").innerHTML=muralHtml;$("mural2").innerHTML=muralHtml;
+ document.querySelectorAll("#filters2 .chip[data-f2]").forEach(x=>x.classList.toggle("on",x.dataset.f2===FILTER));
+ renderTweets();renderPills();renderDeck(posts);}
 function toggleShelf(id){const el=$(id.startsWith("extra-")?id:"shelf-"+id);if(el)el.hidden=!el.hidden;}
 function demoGuard(){if(DEMO){alert("🎭 Isto é uma AMOSTRA fictícia para demonstração. Saia do modo demo para usar o mural real.");return true;}return false;}
 async function contactVitrine(id){if(demoGuard())return;
@@ -834,7 +892,8 @@ $("search").addEventListener("input",e=>{QUERY=e.target.value.trim();render();})
 $("filterbtn").addEventListener("click",()=>openSheet("ov-filters"));
 $("fcat").addEventListener("change",render);$("faudience").addEventListener("change",render);
 function goSuper(){$("fcat").value="Supermercado";setFilter("todos");
- $("comparebox").scrollIntoView({behavior:"smooth"});}
+ if(V3){openSheet("ov-secondary");}
+ else $("comparebox").scrollIntoView({behavior:"smooth"});}
 $("superchip").addEventListener("click",goSuper);
 $("typeseg").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;
  $("type").value=b.dataset.t;document.querySelectorAll("#typeseg button").forEach(x=>x.classList.toggle("on",x===b));});
@@ -844,8 +903,8 @@ $("ctabs").addEventListener("click",e=>{const b=e.target.closest("button[data-ta
 function navOn(id){document.querySelectorAll("nav.bottom button").forEach(x=>x.classList.toggle("on",x.id===id));}
 $("nav-mural").addEventListener("click",()=>{navOn("nav-mural");$("fcat").value="";setFilter("todos");window.scrollTo({top:0,behavior:"smooth"});});
 $("nav-hl").addEventListener("click",()=>{navOn("nav-hl");
- const target=V2?$("tweetwrap"):$("hlwrap");
- if(!V2&&$("hlwrap").hidden){alert("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
+ const target=V3?$("pillwrap"):V2?$("tweetwrap"):$("hlwrap");
+ if((V3&&$("pillwrap").style.display==="none")||(!V2&&!V3&&$("hlwrap").hidden)){alert("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
  else target.scrollIntoView({behavior:"smooth"});});
 $("nav-post").addEventListener("click",()=>openSheet("ov-post"));
 $("nav-super").addEventListener("click",()=>{navOn("nav-super");goSuper();});
@@ -921,12 +980,23 @@ $("cpanel").addEventListener("click",async()=>{if(demoGuard())return;
    :'<p class="small">Nada publicado hoje ainda. Use a aba Vitrine HOJE para publicar as ofertas do dia — manutenção (acabou/remover/adicionar) fica no card e no formulário da Vitrine.</p>');
  $("vname").value=d.company.name;$("vneigh").value=d.company.neighborhood||"";});
 setInterval(()=>{if(!document.hidden&&!document.querySelector(".overlay.open"))load();},20000);
-function applyV2(){document.body.classList.toggle("v2",V2);
+function applyV2(){document.body.classList.toggle("v2",V2&&!V3);
+ document.body.classList.toggle("v3",V3);
  $("v2chip").textContent=V2?"↩️ Voltar ao visual 1":"🎨 Testar visual 2";
- $("v2chip").classList.toggle("on",V2);render();}
-$("v2chip").addEventListener("click",()=>{V2=!V2;
- const u=new URL(location.href);if(V2)u.searchParams.set("v","2");else u.searchParams.delete("v");
- history.replaceState(null,"",u);applyV2();window.scrollTo({top:0,behavior:"smooth"});});
+ $("v2chip").classList.toggle("on",V2);
+ $("v3chip").classList.toggle("on",V3);render();}
+function setVisual(n){V2=n===2;V3=n===3;
+ const u=new URL(location.href);if(n===1)u.searchParams.delete("v");else u.searchParams.set("v",String(n));
+ history.replaceState(null,"",u);closeSheets();applyV2();window.scrollTo({top:0,behavior:"smooth"});}
+$("v2chip").addEventListener("click",()=>setVisual(V2?1:2));
+$("v3chip").addEventListener("click",()=>setVisual(3));
+$("menubtn").addEventListener("click",()=>openSheet("ov-secondary"));
+document.querySelectorAll("[data-visual]").forEach(b=>b.addEventListener("click",()=>setVisual(+b.dataset.visual)));
+$("filters2").addEventListener("click",e=>{const b=e.target.closest("button[data-f2]");if(b)setFilter(b.dataset.f2);});
+$("search2").addEventListener("input",e=>{QUERY=e.target.value.trim();$("search").value=QUERY;render();});
+$("filterbtn2").addEventListener("click",()=>openSheet("ov-filters"));
+$("superchip2").addEventListener("click",goSuper);
+$("demochip2").addEventListener("click",()=>{closeSheets();toggleDemo();});
 $("deckprev").addEventListener("click",()=>$("deck").scrollBy({left:-deckStep(),behavior:"smooth"}));
 $("decknext").addEventListener("click",()=>$("deck").scrollBy({left:deckStep(),behavior:"smooth"}));
 $("deck").addEventListener("scroll",()=>requestAnimationFrame(deckCount),{passive:true});
@@ -934,6 +1004,6 @@ $("deck").addEventListener("scroll",()=>requestAnimationFrame(deckCount),{passiv
  d.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;down=true;sx=e.clientX;sl=d.scrollLeft;d.classList.add("dragging");});
  window.addEventListener("pointermove",e=>{if(down)d.scrollLeft=sl-(e.clientX-sx);});
  window.addEventListener("pointerup",()=>{down=false;d.classList.remove("dragging");});})();
-setInterval(()=>{renderStories();renderTweets();},30000);
-streak();repostSelo();if(V2)applyV2();load();
+setInterval(()=>{renderStories();renderTweets();renderPills();},30000);
+streak();repostSelo();if(V2||V3)applyV2();load();
 </script></body></html>`;

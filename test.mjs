@@ -393,3 +393,22 @@ console.log("✓ Redesign: feed limpo, stories de destaques, nav inferior, formu
   new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 }
 console.log("✓ Visual 2: tweets de destaques no topo, cards Tinder horizontais, ?v=2 opcional");
+
+// página: visual 3 (?v=3) só cards horizontais + pílulas de destaque, resto em tela secundária
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/id="pillwrap"/, /id="pills"/, /renderPills/, /Testar visual 3/,
+    /get\("v"\)==="3"/, /body\.v3 #mural/, /body\.v3 #tweetwrap/,
+    /body\.v3 \.searchbar/, /id="ov-secondary"/, /id="mural2"/, /id="compare2"/,
+    /id="search2"/, /data-visual="1"/, /data-visual="2"/, /data-visual="3"/,
+    /id="menubtn"/, /setVisual/])
+    assert.match(page, t);
+  // v1 e v2 continuam acessíveis
+  assert.match(page, /id="stories"/);
+  assert.match(page, /id="tweets"/);
+  const main = page.split("<main>")[1].split("</main>")[0];
+  assert.ok(!main.includes("<form"), "visual 3 também sem formulário na tela principal");
+  assert.ok(!main.includes('id="mural2"'), "mural vertical fora da tela principal no v3 (tela secundária)");
+  new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
+}
+console.log("✓ Visual 3: tela limpa só cards horizontais, destaques em pílulas compactas, resto na tela secundária");
