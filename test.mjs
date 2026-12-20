@@ -286,3 +286,81 @@ assert.equal(r.body.today.length, 1, "painel mostra vitrine de hoje da empresa")
 }
 console.log("✓ MVP: destaques por tempo ordenados, foto, lista múltipla, 1 post/dia mantido");
 console.log("✓ MVP: cadastro/painel de empresa, comparação de supermercados, demo rotulada");
+
+// ---- Republicar: ou posta, ou republica (ideia do Jonny, 19/12) ----
+// A (mais antigo) e B (mais novo): sem republicações, B fica acima de A
+r = await call("/api/posts", "POST", { type:"demanda", category:"Outros", kind:"cachorro",
+  title:"Cachorro perdido republicável", name:"Dona do Thor", city:"Ibiá",
+  whatsapp:"34922223333", consent:true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const repostTargetId = r.body.id, repostTargetCode = r.body.removalCode;
+await new Promise(res => setTimeout(res, 10)); // garante createdAt distinto
+r = await call("/api/posts", "POST", { type:"oferta", category:"Casa",
+  title:"Post mais novo sem republicação", name:"Novo", city:"Ibiá",
+  whatsapp:"34922224444", consent:true });
+assert.equal(r.status, 201, JSON.stringify(r.body));
+const newerId = r.body.id;
+r = await call("/api/posts");
+let idx = id => r.body.posts.findIndex(p => p.id === id);
+assert.ok(idx(newerId) < idx(repostTargetId), "antes: mais novo acima");
+
+// republicar o próprio post é recusado
+r = await call("/api/repost", "POST", { id: repostTargetId, whatsapp: "34922223333" });
+assert.equal(r.status, 403);
+assert.match(r.body.error, /próprio post/);
+
+// quem já postou hoje não republica (ou posta, ou republica)
+r = await call("/api/repost", "POST", { id: repostTargetId, whatsapp: "34922224444" });
+assert.equal(r.status, 409);
+
+// vizinha que só navega republica: consome o dia e sobe o original
+r = await call("/api/repost", "POST", { id: repostTargetId, whatsapp: "(34) 92222-5555" });
+assert.equal(r.status, 200, JSON.stringify(r.body));
+assert.equal(r.body.reposts, 1);
+assert.match(r.body.message, /Você republicou hoje/);
+r = await call("/api/posts");
+assert.equal(r.body.posts.find(p => p.id === repostTargetId).reposts, 1, "contador visível na API");
+assert.ok(idx(repostTargetId) < idx(newerId), "republicado sobe acima do mais novo sem republicação");
+assert.ok(r.body.stats.republicacoes >= 1);
+
+// republicar gastou o post do dia: postar depois = 409, republicar de novo = 409
+r = await call("/api/posts", "POST", { type:"oferta", category:"Casa",
+  title:"Quero postar depois de republicar", whatsapp:"34922225555", consent:true });
+assert.equal(r.status, 409);
+assert.match(r.body.error, /postou ou republicou/);
+r = await call("/api/repost", "POST", { id: newerId, whatsapp: "34922225555" });
+assert.equal(r.status, 409);
+
+// segunda republicação de outra pessoa acumula e mantém no topo do par
+r = await call("/api/repost", "POST", { id: repostTargetId, whatsapp: "34922226666" });
+assert.equal(r.status, 200);
+assert.equal(r.body.reposts, 2);
+
+// resolvido não se republica
+r = await call("/api/resolve", "POST", { id: repostTargetId, code: repostTargetCode });
+assert.equal(r.status, 200);
+r = await call("/api/repost", "POST", { id: repostTargetId, whatsapp: "34922227777" });
+assert.equal(r.status, 410);
+
+// destaque expirado não se republica (semeado direto no KV)
+const today = todaySP();
+await env.POSTS.put(`post:${today}:exp1`, JSON.stringify({
+  id:"exp1", date:today, type:"oferta", category:"Comida", title:"Relâmpago expirado",
+  desc:"", price:"", city:"Ibiá", reach:"local", audience:"Todos", name:"Expirado",
+  kind:"relampago", durationMinutes:15, expiresAt:Date.now()-60000,
+  phone:"34922228888", hash:"outro-hash", createdAt:Date.now()-3600000,
+  resolved:false, removed:false, reports:0, reposts:0 }));
+r = await call("/api/repost", "POST", { id: "exp1", whatsapp: "34922227777" });
+assert.equal(r.status, 410);
+assert.match(r.body.error, /expirado/);
+
+// página: botão, contador, selo e explicação ou-posta-ou-republica; demo com reposts
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/🔁 Republicar/, /republicações/, /Você republicou hoje/,
+    /Ou posta, ou republica/, /Usa seu post do dia/, /posts\[3\]\.reposts=47/])
+    assert.match(page, t);
+  new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
+}
+console.log("✓ Republicar: consome o dia (postar depois 409), próprio recusado, resolvido/expirado recusado");
+console.log("✓ Republicar: contador visível e original sobe no mural; destaques seguem por tempo");

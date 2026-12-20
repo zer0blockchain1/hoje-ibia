@@ -87,7 +87,8 @@ const publicPost = p => ({ id: p.id, type: p.type, category: p.category, title: 
   durationMinutes: p.durationMinutes || 0, expiresAt: p.expiresAt || null,
   highlight: !!(p.durationMinutes && p.expiresAt && p.expiresAt > Date.now()),
   highlightExpired: !!(p.durationMinutes && p.expiresAt && p.expiresAt <= Date.now()),
-  photo: p.photo || "", extraItems: Array.isArray(p.extraItems) ? p.extraItems : [] });
+  photo: p.photo || "", extraItems: Array.isArray(p.extraItems) ? p.extraItems : [],
+  reposts: p.reposts || 0 });
 
 // ---- Vitrine HOJE: prateleira de ofertas do dia no perfil da empresa ----
 // Feed continua 1 card/dia por empresa (agregado); itens ilimitados só na prateleira.
@@ -132,7 +133,7 @@ async function listVitrines(env, date) {
 }
 async function listMural(env, date) {
   const [posts, vitrines] = await Promise.all([listToday(env, date), listVitrines(env, date)]);
-  return [...posts, ...vitrines].sort((a, b) => b.createdAt - a.createdAt);
+  return [...posts, ...vitrines].sort((a, b) => (b.reposts||0)-(a.reposts||0) || b.createdAt - a.createdAt);
 }
 const publicCard = p => p.isVitrine
   ? { ...publicPost(p), isVitrine: true, priceClear: true,
@@ -158,7 +159,8 @@ async function handleApi(req, env, url) {
     const highlights = cards.filter(c=>c.highlight).sort((a,b)=>a.expiresAt-b.expiresAt);
     return json({ date, serverNow: Date.now(), posts: cards, highlights, matches,
       compare: compareSupermarkets(cards),
-      stats: { posts: posts.length, encontros: matches.length, destaques: highlights.length } });
+      stats: { posts: posts.length, encontros: matches.length, destaques: highlights.length,
+        republicacoes: posts.reduce((n,x)=>n+(x.reposts||0),0) } });
   }
   if (req.method === "POST" && url.pathname === "/api/posts") {
     let body; try { body = await req.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
@@ -193,7 +195,7 @@ async function handleApi(req, env, url) {
     const hash = await sha256("hoje:" + phone);
     const limitKey = `limit:${date}:${hash}`;
     if (await env.POSTS.get(limitKey))
-      return json({ error: "Você já postou hoje. Na HOJE é 1 post por pessoa por dia — amanhã você posta de novo." }, 409);
+      return json({ error: "Você já usou seu post de hoje (postou ou republicou). Na HOJE é 1 post por pessoa por dia — ou posta, ou republica. Amanhã você usa de novo." }, 409);
     const id = crypto.randomUUID().slice(0, 8);
     const removalCode = String(Math.floor(100000 + Math.random() * 900000));
     const nowMs = Date.now();
@@ -201,7 +203,7 @@ async function handleApi(req, env, url) {
       kind, durationMinutes, photo, extraItems,
       expiresAt: durationMinutes === -1 ? endOfDaySP(new Date(nowMs)) : durationMinutes > 0 ? nowMs + durationMinutes*60000 : null,
       phone, hash, removalHash: await sha256("rm:" + removalCode),
-      createdAt: nowMs, resolved: false, removed: false, reports: 0 };
+      createdAt: nowMs, resolved: false, removed: false, reports: 0, reposts: 0 };
     await env.POSTS.put(`post:${date}:${id}`, JSON.stringify(post), { expirationTtl: 60 * 60 * 48 });
     await env.POSTS.put(limitKey, id, { expirationTtl: 60 * 60 * 48 });
     const posts = await listMural(env, date);
@@ -225,14 +227,14 @@ async function handleApi(req, env, url) {
     const hash = await sha256("hoje:" + phone);
     const limitKey = `limit:${date}:${hash}`;
     if (await env.POSTS.get(limitKey))
-      return json({ error: "Este WhatsApp já tem post ou Vitrine hoje. Na HOJE é 1 card por dia — adicione itens à Vitrine com seu código." }, 409);
+      return json({ error: "Este WhatsApp já usou o dia (post, Vitrine ou republicação). Na HOJE é 1 card por dia — adicione itens à Vitrine com seu código." }, 409);
     const id = crypto.randomUUID().slice(0, 8);
     const removalCode = String(Math.floor(100000 + Math.random() * 900000));
     const v = syncVitrine({ id, date, isVitrine: true, type: "oferta", category, name, city,
       neighborhood: clean(body.neighborhood,40), sector: clean(body.sector,40),
       reach: "local", audience: "Todos", price: "", items, phone, hash,
       removalHash: await sha256("rm:" + removalCode), createdAt: Date.now(),
-      resolved: false, removed: false, reports: 0 });
+      resolved: false, removed: false, reports: 0, reposts: 0 });
     await saveVitrine(env, date, v);
     await env.POSTS.put(limitKey, id, { expirationTtl: 60 * 60 * 48 });
     return json({ ok: true, id, removalCode, itemCount: items.length }, 201);
@@ -301,6 +303,34 @@ async function handleApi(req, env, url) {
     const mine = mural.filter(x=>x.hash===company.hash).map(publicCard);
     return json({ ok:true, company:{ id:company.id, name:company.name, sector:company.sector,
       city:company.city, neighborhood:company.neighborhood }, today: mine });
+  }
+  if (req.method === "POST" && url.pathname === "/api/repost") {
+    // Republicar consome o post do dia: ou posta, ou republica — nunca os dois.
+    // Cada republicação sobe o original no mural. Posição não se compra:
+    // é gente de verdade gastando o único post do dia para ajudar.
+    let body; try { body = await req.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
+    const id = clean(body.id, 20);
+    const phone = normalizePhone(body.whatsapp);
+    if (!/^\d{10,11}$/.test(phone)) return json({ error: "Informe um WhatsApp válido com DDD para republicar." }, 400);
+    let raw = await env.POSTS.get(`post:${date}:${id}`), key = `post:${date}:${id}`;
+    if (!raw) { raw = await env.POSTS.get(`vitrine:${date}:${id}`); key = `vitrine:${date}:${id}`; }
+    if (!raw) return json({ error: "Este post não está mais no mural de hoje." }, 404);
+    const post = JSON.parse(raw);
+    if (post.resolved || post.removed || (post.reports || 0) >= 3)
+      return json({ error: "Este post já foi encerrado — não dá para republicar." }, 410);
+    if (post.durationMinutes && post.expiresAt && post.expiresAt <= Date.now())
+      return json({ error: "O tempo deste destaque já acabou — não dá para republicar post expirado." }, 410);
+    const hash = await sha256("hoje:" + phone);
+    if (hash === post.hash)
+      return json({ error: "Você não pode republicar o próprio post. Republicar é para impulsionar a necessidade de outra pessoa." }, 403);
+    const limitKey = `limit:${date}:${hash}`;
+    if (await env.POSTS.get(limitKey))
+      return json({ error: "Você já usou seu post de hoje (postou ou republicou). Na HOJE é 1 post por pessoa por dia — ou posta, ou republica." }, 409);
+    post.reposts = (post.reposts || 0) + 1;
+    await env.POSTS.put(key, JSON.stringify(post.isVitrine ? syncVitrine(post) : post), { expirationTtl: 60 * 60 * 48 });
+    await env.POSTS.put(limitKey, `repost:${id}`, { expirationTtl: 60 * 60 * 48 });
+    return json({ ok: true, id, reposts: post.reposts,
+      message: `Você republicou hoje: "${post.title}" subiu no mural. Obrigado por impulsionar — esse foi seu post do dia.` });
   }
   if (req.method === "POST" && ["/api/contact", "/api/resolve", "/api/report"].includes(url.pathname)) {
     let body; try { body = await req.json(); } catch { return json({ error: "Dados inválidos." }, 400); }
@@ -391,7 +421,7 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 <header><div class="logo">HOJE<span>.</span></div>
 <div class="tag">Ofertas e demandas de hoje, para quem precisa hoje. Ibiá e online.</div>
 <div class="stats" id="stats">Carregando o mural de hoje…</div>
-<div class="stats" id="streak"></div></header>
+<div class="stats" id="streak"></div><div class="stats" id="reposted"></div></header>
 <main>
 <div id="demobanner"></div>
 <div class="row"><button class="ghost" id="demobtn">👀 Ver demonstração (amostra fictícia)</button>
@@ -405,7 +435,7 @@ footer{text-align:center;color:#777;font-size:13px;padding:20px}
 <p class="aviso">⚠️ <b>Nunca pague adiantado.</b> Combine, confira e pague na entrega ou no serviço feito. A HOJE conecta pessoas; não garante alcance, clientes ou vendas.</p>
 
 <section class="card"><h2>Postar hoje</h2>
-<p class="small">1 post por pessoa por dia. À meia-noite sai do mural. Amanhã, posta de novo.</p>
+<p class="small">1 post por pessoa por dia. À meia-noite sai do mural. Amanhã, posta de novo.<br>🔁 <b>Ou posta, ou republica:</b> não tem nada para postar hoje? Republicar o post de outra pessoa (ex.: cachorro perdido) usa seu post do dia e faz aquele post subir no mural. Posição não se compra — é ajuda de verdade.</p>
 <form id="form">
 <label>Tipo</label><select id="type"><option value="oferta">🟢 Hoje eu ofereço</option><option value="demanda">🔵 Hoje eu procuro</option></select>
 <label>Categoria</label><select id="category">${CATEGORIES.map(c => `<option>${c}</option>`).join("")}</select>
@@ -497,13 +527,13 @@ function demoData(){const now=Date.now(),min=6e4;
  const mk=(id,type,category,title,desc,price,name,kind,dur,extra)=>({id,type,category,title,desc,price,
   city:"Ibiá",neighborhood:"",reach:"local",audience:"Todos",name,createdAt:now-id*7*min,priceClear:!!price,
   kind:kind||"normal",kindLabel:kind||"Normal",durationMinutes:dur||0,
-  expiresAt:dur?now+dur*min:null,highlight:!!dur,highlightExpired:false,photo:"",extraItems:extra||[]});
+  expiresAt:dur?now+dur*min:null,highlight:!!dur,highlightExpired:false,photo:"",extraItems:extra||[],reposts:0});
  const vit=(id,name,items)=>({id,type:"oferta",category:"Supermercado",isVitrine:true,
   title:name+" — "+items.length+" ofertas HOJE",desc:items.slice(0,3).map(i=>i[0]).join(" • "),price:"",
   city:"Ibiá",neighborhood:"Centro",reach:"local",audience:"Todos",name,createdAt:now-id*11*min,priceClear:true,
   kind:"normal",kindLabel:"Normal",durationMinutes:0,expiresAt:null,highlight:false,photo:"",extraItems:[],
   items:items.map((i,x)=>({id:id+"i"+x,label:i[0]+" "+i[1],price:i[1],limit:i[2]||"",soldOut:false})),
-  itemCount:items.length});
+  itemCount:items.length,reposts:0});
  const posts=[
   vit(1,"Supermercado Central (amostra)",[["Arroz 5kg","R$ 21,90","limite 2"],["Frango inteiro","R$ 9,99/kg"],["Banana prata","R$ 4,99/kg"],["Leite 1L","R$ 4,49"],["Café 500g","R$ 18,90"]]),
   vit(2,"Mercado Serra (amostra)",[["Arroz 5kg","R$ 23,50"],["Frango inteiro","R$ 10,49/kg"],["Banana prata","R$ 4,49/kg"],["Ovos 30un","R$ 16,90"]]),
@@ -516,6 +546,8 @@ function demoData(){const now=Date.now(),min=6e4;
   mk(8,"oferta","Serviços","Guincho e socorro na estrada","Atendo Ibiá e região hoje.","","Auto Socorro (amostra)","🆘 Socorro / guincho",0),
   mk(9,"oferta","Beleza","Horário livre hoje às 16h","Corte + escova.","R$ 45","Studio (amostra)","Normal",0),
   mk(10,"demanda","Casa","Procuro faxina pra hoje","Apartamento pequeno no Centro.","","Mariana","Normal",0)];
+ posts[3].reposts=47;posts[0].reposts=23;posts[5].reposts=12;posts[4].reposts=8;posts[7].reposts=5;
+ posts.sort((a,b)=>(b.reposts||0)-(a.reposts||0)||b.createdAt-a.createdAt);
  const highlights=posts.filter(x=>x.highlight).sort((a,b)=>a.expiresAt-b.expiresAt);
  const groups={};posts.filter(x=>x.isVitrine).forEach(c=>c.items.forEach(i=>{
   const price=parseFloat(i.price.replace(/[^\\d,]/g,"").replace(",","."));
@@ -523,7 +555,7 @@ function demoData(){const now=Date.now(),min=6e4;
   (groups[key]=groups[key]||[]).push({product:key,company:c.name,price,priceLabel:i.price});}));
  const compare=Object.values(groups).filter(g=>g.length>1).map(g=>g.sort((a,b)=>a.price-b.price));
  return {date:"amostra",serverNow:now,posts,highlights,matches:[],compare,
-  stats:{posts:posts.length,encontros:3,destaques:highlights.length}};}
+  stats:{posts:posts.length,encontros:3,destaques:highlights.length,republicacoes:95}};}
 function streak(){try{const s=JSON.parse(localStorage.getItem("hoje-streak")||"{}");
  $("streak").textContent=s.count?("🔥 Sua sequência: "+s.count+" dia(s) postando na HOJE"):"";}catch{}}
 function bumpStreak(){const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
@@ -534,7 +566,7 @@ async function load(){if(DEMO){DATA=demoData();}
  else{const r=await fetch("/api/posts");DATA=await r.json();}
  $("stats").innerHTML=(DEMO?"🎭 AMOSTRA fictícia — cenário de ~5.000 usuários em Ibiá (não são dados reais)<br>":"")+
   '<span class="live-dot"></span> Acontecendo agora: '+DATA.stats.posts+" post(s) hoje • ⏱️ "+
-  (DATA.stats.destaques||0)+" destaque(s) • 🤝 "+DATA.stats.encontros+" encontro(s) possível(is)";
+  (DATA.stats.destaques||0)+" destaque(s) • 🤝 "+DATA.stats.encontros+" encontro(s) possível(is) • 🔁 "+(DATA.stats.republicacoes||0)+" republicação(ões)";
  renderHighlights();renderCompare();render();}
 function remaining(p){const ms=p.expiresAt-Date.now();if(ms<=0)return "tempo encerrado";
  const m=Math.ceil(ms/6e4);return m<60?("⏱️ faltam "+m+" min"):("⏱️ faltam "+Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"));}
@@ -559,7 +591,8 @@ function cardHtml(p,ms){let shelf="";
   ((p.kind&&p.kind!=="normal")?'<span class="badge selo">'+esc(p.kindLabel)+"</span> ":"")+
   (p.highlight?'<span class="count">'+remaining(p)+"</span> ":"")+
   (p.highlightExpired?'<span class="meta">destaque encerrado — segue no mural de hoje</span> ':"")+
-  ((p.audience&&p.audience!=="Todos")?'<span class="badge aud">🎯 Para '+esc(p.audience)+'</span> ':"")+(p.priceClear?'<span class="badge selo">✓ Preço claro</span>':"")+
+  ((p.audience&&p.audience!=="Todos")?'<span class="badge aud">🎯 Para '+esc(p.audience)+'</span> ':"")+(p.priceClear?'<span class="badge selo">✓ Preço claro</span> ':"")+
+  (p.reposts?'<span class="badge" style="background:#e8f0fe;color:#1a56db">🔁 '+p.reposts+(p.reposts===1?" republicação":" republicações")+"</span>":"")+
   "<h2>"+esc(p.title)+"</h2>"+photo+(p.desc?"<p>"+esc(p.desc)+"</p>":"")+
   (p.price&&!p.photo?'<p class="preco">'+esc(p.price)+"</p>":"")+
   '<p class="meta">'+esc(p.name)+" • "+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+(p.reach==="online"?" • online":"")+" • código "+esc(p.id)+"</p>"+
@@ -568,6 +601,7 @@ function cardHtml(p,ms){let shelf="";
     ? '<button class="primary" onclick="toggleShelf(\\''+p.id+'\\')">Ver prateleira completa ('+p.itemCount+' ofertas)</button>'
     : '<button class="primary" onclick="contact(\\''+p.id+'\\')">Pedir conversa no WhatsApp</button>')+
   ((p.extraItems&&p.extraItems.length)?'<button class="ghost" onclick="toggleShelf(\\'extra-'+p.id+'\\')">+'+p.extraItems.length+" na lista</button>":"")+
+  '<button class="ghost" onclick="repost(\\''+p.id+'\\',this)">🔁 Republicar</button>'+
   '<button class="ghost" onclick="report(\\''+p.id+'\\',this)">Denunciar</button></div></article>';}
 function renderHighlights(){const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
  $("hlbox").hidden=!hs.length;$("highlights").innerHTML=hs.map(p=>cardHtml(p,[])).join("");}
@@ -593,6 +627,22 @@ async function vitem(vid,itemId,action){
  const d=await r.json();if(!r.ok){alert(d.error||"Não deu.");return;}load();}
 async function contact(id){if(demoGuard())return;const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
  const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else alert(d.error||"Não deu agora.");}
+function repostSelo(){try{const s=JSON.parse(localStorage.getItem("hoje-repost")||"{}");
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
+ $("reposted").textContent=s.date===today?("🔁 Você republicou hoje"+(s.title?(': "'+s.title+'"'):"")+" — esse foi seu post do dia. Obrigado por impulsionar!"):"";}catch{}}
+async function repost(id,btn){if(demoGuard())return;
+ if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="🔁 Confirmar? Usa seu post do dia";return;}
+ let whatsapp=($("whatsapp").value||"").trim();
+ if(!whatsapp)whatsapp=prompt("Seu WhatsApp com DDD (não aparece no card). Republicar usa seu único post de hoje:")||"";
+ if(!whatsapp)return;
+ const r=await fetch("/api/repost",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({id,whatsapp})});
+ const d=await r.json();
+ if(!r.ok){alert(d.error||"Não deu para republicar.");if(btn){btn.dataset.arm="";btn.textContent="🔁 Republicar";}return;}
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
+ const card=DATA.posts.find(x=>x.id===id);
+ localStorage.setItem("hoje-repost",JSON.stringify({date:today,title:card?card.title:""}));
+ repostSelo();alert(d.message);load();}
 async function report(id,btn){if(demoGuard())return;if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Confirmar denúncia?";return;}
  await fetch("/api/report",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
  alert("Denúncia registrada. Obrigado.");load();}
@@ -667,5 +717,5 @@ $("cpanel").addEventListener("click",async()=>{if(demoGuard())return;
  $("vname").value=d.company.name;$("vneigh").value=d.company.neighborhood||"";});
 setInterval(()=>{if(!document.hidden)load();},20000);
 setInterval(()=>{renderHighlights();},30000);
-streak();load();
+streak();repostSelo();load();
 </script></body></html>`;
