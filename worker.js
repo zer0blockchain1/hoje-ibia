@@ -529,7 +529,27 @@ body.v4 .logo span{color:#37e08b}
 body.v4 .headstats{color:#b8ff5c}
 body.v4 .iconbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
 body.v4 #menubtn{display:block}
-body.v4 #hlwrap,body.v4 #tweetwrap,body.v4 #pillwrap,body.v4 #deckwrap,body.v4 .muraltitle{display:none!important}
+body.v4 #hlwrap,body.v4 #tweetwrap,body.v4 #pillwrap,body.v4 #deckwrap,body.v4 .muraltitle,
+body.v4 #comparebox,body.v4 .searchbar,body.v4 #filters,body.v4 .aviso,body.v4 footer,
+body.v4 .headstats{display:none!important}
+#typechips{display:none}
+body.v4 #typechips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+body.v4 #typechips::-webkit-scrollbar{display:none}
+body.v4 #typechips .chip{flex:none}
+body.v4 .livebar{font-size:13px;padding:2px 4px 8px}
+body.v4 .clean-card{cursor:pointer;padding:14px}
+body.v4 .clean-card:active{transform:scale(.995)}
+body.v4 .clean-card h2{margin:8px 2px 4px;font-size:19px;line-height:1.25}
+body.v4 .clean-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+body.v4 .type-tag{font-size:11.5px;font-weight:900;letter-spacing:.02em;padding:4px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.14)}
+body.v4 .type-tag.promocoes{background:rgba(184,255,92,.18);color:#d9ffa8}
+body.v4 .type-tag.ofertas{background:rgba(55,224,139,.16);color:#7dffb8}
+body.v4 .type-tag.demandas{background:rgba(120,170,255,.16);color:#a9c8ff}
+body.v4 .type-tag.vitrines{background:#37e08b;color:#052012}
+body.v4 .type-tag.urgentes{background:rgba(255,107,107,.18);color:#ffb3b3}
+body.v4 .clean-price{font-size:18px;font-weight:950;color:#37e08b}
+body.v4 .clean-meta{color:#b9d8c3;font-size:13px}
+body.v4 .clean-time{margin-left:auto}
 body.v4 .livebar{color:#b9d8c3}
 body.v4 .demo-banner{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.4);color:#ffe8ad;border-radius:18px}
 body.v4 .searchbar input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#f4fff7;border-radius:18px}
@@ -589,6 +609,8 @@ body.v4 .toast{background:#eaffef;color:#072412}
 <main>
 <div id="demobanner"></div>
 <div class="livebar" id="stats">Carregando o mural de hoje…</div>
+<div id="typechips" role="tablist" aria-label="Tipos de post de hoje">
+<button class="chip on" data-tf="todos">☀️ Todos</button><button class="chip" data-tf="promocoes">🏷️ Promoções</button><button class="chip" data-tf="ofertas">🟢 Ofertas</button><button class="chip" data-tf="demandas">🔵 Demandas</button><button class="chip" data-tf="vitrines">🛒 Vitrines</button><button class="chip" data-tf="urgentes">🚨 Urgentes</button></div>
 <div id="pillwrap"><div class="pills" id="pills" role="list" aria-label="Destaques urgentes, toque para abrir"></div></div>
 <div id="tweetwrap"><p class="hl-title">⏱️ Destaques agora <span class="live-dot"></span></p>
 <div class="tweets" id="tweets" role="list" aria-label="Destaques de hoje em lista rápida"></div></div>
@@ -745,7 +767,7 @@ body.v4 .toast{background:#eaffef;color:#072412}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",DEMO=false,PHOTO="",QUERY="";
+let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",TYPEF="todos",DEMO=false,PHOTO="",QUERY="";
 let V2=new URLSearchParams(location.search).get("v")==="2";
 let V3=new URLSearchParams(location.search).get("v")==="3";
 let V4=new URLSearchParams(location.search).get("v")==="4";
@@ -800,7 +822,9 @@ function bumpStreak(){const today=new Date().toLocaleDateString("en-CA",{timeZon
 async function load(){if(DEMO){DATA=demoData();}
  else{const r=await fetch("/api/posts");DATA=await r.json();}
  $("headstats").innerHTML=DATA.stats.posts+" hoje • ⏱️ "+(DATA.stats.destaques||0)+"<br>🤝 "+DATA.stats.encontros+" • 🔁 "+(DATA.stats.republicacoes||0);
- $("stats").innerHTML='<span class="live-dot"></span> <b>Acontecendo agora</b> em Ibiá: '+DATA.stats.posts+" post(s) • "+(DATA.stats.destaques||0)+" destaque(s) • "+DATA.stats.encontros+" encontro(s) possível(is) • "+(DATA.stats.republicacoes||0)+" republicação(ões)"+
+ $("stats").innerHTML=V4
+  ? DATA.stats.posts+" posts hoje • 🤝 "+DATA.stats.encontros+" encontros possíveis"+(DEMO?" • 🎭 amostra fictícia":"")
+  : '<span class="live-dot"></span> <b>Acontecendo agora</b> em Ibiá: '+DATA.stats.posts+" post(s) • "+(DATA.stats.destaques||0)+" destaque(s) • "+DATA.stats.encontros+" encontro(s) possível(is) • "+(DATA.stats.republicacoes||0)+" republicação(ões)"+
   (DEMO?"<br>🎭 AMOSTRA fictícia — cenário de ~5.000 usuários em Ibiá (não são dados reais)":"");
  renderStories();renderCompare();render();}
 function remaining(p){const ms=p.expiresAt-Date.now();if(ms<=0)return "tempo encerrado";
@@ -817,6 +841,26 @@ function postType(p){if(p.isVitrine)return "vitrine";if(isPromo(p))return "promo
  if(p.kind&&p.kind!=="normal")return p.kind;return p.type;}
 function promoOverlayHtml(p){return '<div class="promo-overlay"><span class="promo-normal">Preço Normal <s>'+esc(p.normalPrice)+'</s></span>'+
  '<span class="promo-hoje">Preço Promo HOJE '+esc(p.price)+"</span></div>";}
+function typeGroup(p){if(p.isVitrine)return "vitrines";if(isPromo(p))return "promocoes";
+ if(["cachorro","socorro","emergencia"].includes(p.kind))return "urgentes";
+ return p.type==="demanda"?"demandas":"ofertas";}
+const TYPE_META={promocoes:["🏷️","Promoção HOJE"],ofertas:["🟢","Oferta"],demandas:["🔵","Demanda"],
+ vitrines:["🛒","Vitrine"],urgentes:["🚨","Urgente"]};
+function filterByType(posts,f){return (!f||f==="todos")?posts:posts.filter(p=>typeGroup(p)===f);}
+function cleanCardHtml(p,remainingFn){
+ const g=typeGroup(p),meta=TYPE_META[g];
+ const photo=p.photo?'<div class="photowrap"><img class="photo" src="'+p.photo+'" alt="Foto de hoje" loading="lazy">'+
+  (isPromo(p)?promoOverlayHtml(p):"")+"</div>":"";
+ const price=(p.price&&!isPromo(p))?'<span class="clean-price">'+esc(p.price)+"</span>":"";
+ const vit=p.isVitrine?'<span class="clean-price">'+p.itemCount+" ofertas hoje</span>":"";
+ const time=(p.highlight&&remainingFn)?'<span class="count clean-time">'+remainingFn(p)+"</span>":"";
+ const where=esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"");
+ return '<article class="card clean-card type-'+postType(p)+(p.highlight?" hl":"")+'" data-post-type="'+postType(p)+
+  '" data-type-group="'+g+'" role="button" tabindex="0" aria-label="Abrir: '+esc(p.title)+
+  '" onclick="openPost(\\''+p.id+'\\')">'+photo+
+  "<h2>"+esc(p.title)+"</h2>"+
+  '<div class="clean-row"><span class="type-tag '+g+'">'+meta[0]+" "+meta[1]+"</span>"+price+vit+
+  '<span class="clean-meta">📍 '+where+"</span>"+time+"</div></article>";}
 function sortFeedV4(posts,now){const t=now||Date.now();
  const timed=p=>p.expiresAt&&p.expiresAt>t;
  return [...posts].sort((a,b)=>{
@@ -867,7 +911,17 @@ function renderStories(){const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Da
   '<span class="ring"><span class="ring-in">'+storyEmoji(p)+'</span></span><b>'+esc(p.name)+"</b><span>"+remaining(p).replace("⏱️ ","")+"</span></button>").join("");}
 function openPost(id){const p=DATA.posts.find(x=>String(x.id)===String(id));if(!p)return;
  $("detailtitle").textContent=p.highlight?"Destaque de hoje":"Post de hoje";
- $("detailout").innerHTML=cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id));openSheet("ov-post-detail");}
+ $("detailout").innerHTML=cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))+
+  '<div class="card"><p class="small"><b>É seu post e já resolveu?</b> Informe o código de remoção que você recebeu ao postar:</p>'+
+  '<input id="detail-rcode" placeholder="Código de remoção de 6 números" inputmode="numeric">'+
+  '<button class="ghost" style="width:100%" onclick="resolveDetail(\\''+p.id+'\\')">✅ Marcar resolvido</button>'+
+  '<div id="detail-rmsg"></div></div>';
+ openSheet("ov-post-detail");}
+async function resolveDetail(id){if(demoGuard())return;
+ const r=await fetch("/api/resolve",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({id,code:($("detail-rcode").value||"").trim()})});
+ const d=await r.json();$("detail-rmsg").textContent=d.message||d.error||"";
+ if(r.ok){notify(d.message||"Resolvido hoje.");closeSheets();load();}}
 
 function renderTweets(){if(!V2||V3||V4)return;
  const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
@@ -916,7 +970,7 @@ function renderDeck(posts){if(V4||(!V2&&!V3))return;
 function deckStep(){const c=$("deck").querySelector(".tcard");return c?c.offsetWidth+14:$("deck").clientWidth;}
 function deckCount(){const d=$("deck"),n=d.querySelectorAll(".tcard").length;
  $("deckcount").textContent=n?((Math.min(n,Math.round(d.scrollLeft/deckStep())+1))+" / "+n):"";}
-function renderCompare(){const cs=DATA.compare||[];$("comparebox").hidden=!cs.length;$("comparebox2").hidden=!cs.length;
+function renderCompare(){const cs=DATA.compare||[];$("comparebox").hidden=V4||!cs.length;$("comparebox2").hidden=!cs.length;
  const html=cs.map(g=>'<p><b>'+esc(g[0].product)+"</b><br>"+
   g.map((x,i)=>(i===0?"🏆 ":"")+esc(x.company)+": <b>"+esc(x.priceLabel)+"</b>").join(" • ")+"</p>").join("");
  $("compare").innerHTML=html;$("compare2").innerHTML=html;}
@@ -924,8 +978,9 @@ function render(){const cat=$("fcat").value,aud=$("faudience").value,q=QUERY.toL
  const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat)&&
   (!aud||p.audience===aud||p.audience==="Todos")&&
   (!q||(p.title+" "+p.desc+" "+p.name+" "+p.category).toLowerCase().includes(q)));
- const feed=V4?sortFeedV4(posts):posts;
- const muralHtml=feed.length?feed.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
+ const feed=V4?sortFeedV4(filterByType(posts,TYPEF)):posts;
+ const muralHtml=feed.length?feed.map(p=>V4?cleanCardHtml(p,remaining)
+   :cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
   :'<div class="card empty">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
  $("mural").innerHTML=muralHtml;$("mural2").innerHTML=muralHtml;
  document.querySelectorAll("#filters2 .chip[data-f2]").forEach(x=>x.classList.toggle("on",x.dataset.f2===FILTER));
@@ -965,6 +1020,8 @@ async function report(id,btn){if(demoGuard())return;if(btn&&btn.dataset.arm!=="1
  notify("Denúncia registrada. Obrigado.");load();}
 function setFilter(f){FILTER=f;document.querySelectorAll("#filters .chip[data-f]").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(b)setFilter(b.dataset.f);});
+$("typechips").addEventListener("click",e=>{const b=e.target.closest("button[data-tf]");if(!b)return;
+ TYPEF=b.dataset.tf;document.querySelectorAll("#typechips .chip").forEach(x=>x.classList.toggle("on",x===b));render();});
 $("search").addEventListener("input",e=>{QUERY=e.target.value.trim();render();});
 $("filterbtn").addEventListener("click",()=>openSheet("ov-filters"));
 $("fcat").addEventListener("change",render);$("faudience").addEventListener("change",render);
@@ -978,7 +1035,7 @@ $("ctabs").addEventListener("click",e=>{const b=e.target.closest("button[data-ta
  document.querySelectorAll("#ctabs button").forEach(x=>x.classList.toggle("on",x===b));
  ["cad","vit","pan"].forEach(t=>$("tab-"+t).hidden=t!==b.dataset.tab);});
 function navOn(id){document.querySelectorAll("nav.bottom button").forEach(x=>x.classList.toggle("on",x.id===id));}
-$("nav-mural").addEventListener("click",()=>{navOn("nav-mural");$("fcat").value="";setFilter("todos");window.scrollTo({top:0,behavior:"smooth"});});
+$("nav-mural").addEventListener("click",()=>{navOn("nav-mural");$("fcat").value="";TYPEF="todos";document.querySelectorAll("#typechips .chip").forEach(x=>x.classList.toggle("on",x.dataset.tf==="todos"));setFilter("todos");window.scrollTo({top:0,behavior:"smooth"});});
 $("nav-hl").addEventListener("click",()=>{navOn("nav-hl");
  if(V4){window.scrollTo({top:0,behavior:"smooth"});notify("No visual 4 os destaques ficam no próprio feed, do menor tempo restante para o maior.");return;}
  const target=V3?$("pillwrap"):V2?$("tweetwrap"):$("hlwrap");

@@ -467,3 +467,50 @@ console.log("✓ Visual 3: tela limpa só cards horizontais, destaques em pílul
   await call("/api/resolve", "POST", { id:r2.body.id, code:r2.body.removalCode });
 }
 console.log("✓ Visual 4: Bancada de Bolso, feed único ordenado por tempo restante, overlay só com os dois preços");
+
+// página: visual 4 refinado — tela principal só cards limpos, comparação de
+// supermercados na secundária, filtro por tipo, detalhe com tudo
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/id="typechips"/, /data-tf="promocoes"/, /data-tf="vitrines"/, /data-tf="urgentes"/,
+    /body\.v4 #comparebox/, /body\.v4 \.searchbar/, /body\.v4 #filters/, /cleanCardHtml/,
+    /filterByType/, /typeGroup/, /resolveDetail/, /posts hoje • 🤝/])
+    assert.match(page, t);
+  // comparação existe só na tela secundária para o v4 (comparebox oculto por CSS+render)
+  assert.match(page, /\$\("comparebox"\)\.hidden=V4\|\|!cs\.length/);
+  assert.match(page, /id="compare2"/);
+  const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
+  new Function(script);
+  const helpers = script.match(/\/\* v4-helpers:start \*\/([\s\S]*?)\/\* v4-helpers:end \*\//)[1];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const { typeGroup, filterByType, cleanCardHtml } =
+    new Function("esc", helpers + ";return {typeGroup,filterByType,cleanCardHtml};")(esc);
+  const posts = [
+    { id:"promo", type:"oferta", normalPrice:"R$ 50", price:"R$ 35", title:"Promo", city:"Ibiá" },
+    { id:"vit", type:"oferta", isVitrine:true, itemCount:5, title:"Mercado — 5 ofertas HOJE", city:"Ibiá" },
+    { id:"dog", type:"demanda", kind:"cachorro", title:"Cachorro perdido", city:"Ibiá" },
+    { id:"of", type:"oferta", title:"Bolo hoje", price:"R$ 35", city:"Ibiá", neighborhood:"Serra" },
+    { id:"dem", type:"demanda", title:"Procuro frete", city:"Ibiá" },
+  ];
+  assert.deepEqual(posts.map(typeGroup), ["promocoes","vitrines","urgentes","ofertas","demandas"]);
+  assert.deepEqual(filterByType(posts,"promocoes").map(p=>p.id), ["promo"]);
+  assert.deepEqual(filterByType(posts,"todos").length, 5);
+  assert.deepEqual(filterByType(posts,"vitrines").map(p=>p.id), ["vit"]);
+  // card limpo: sem descrição longa, sem botões, com tipo/preço/cidade; toque abre detalhe
+  const clean = cleanCardHtml({ ...posts[3], desc:"DESCRICAO LONGA QUE NAO PODE APARECER",
+    name:"Nay", category:"Comida", audience:"Mães", reposts:9 }, null);
+  assert.match(clean, /Bolo hoje/); assert.match(clean, /R\$ 35/);
+  assert.match(clean, /Serra/); assert.match(clean, /Oferta/);
+  assert.match(clean, /onclick="openPost\('of'\)"/);
+  assert.ok(!clean.includes("DESCRICAO LONGA"), "card limpo sem descrição");
+  assert.ok(!clean.includes("<button"), "card limpo sem botões múltiplos");
+  assert.ok(!/Pedir conversa|Republicar|Denunciar|Preço claro|republicaç/.test(clean),
+    "card limpo sem ações/selos repetidos");
+  const cleanPromo = cleanCardHtml({ ...posts[0], photo:"data:image/jpeg;base64,x" }, null);
+  assert.match(cleanPromo, /Preço Normal <s>R\$ 50<\/s>/);
+  assert.match(cleanPromo, /Preço Promo HOJE R\$ 35/);
+  // detalhe completo: cardHtml + resolvido inline no openPost
+  assert.match(script, /detail-rcode/);
+  assert.match(script, /Marcar resolvido/);
+}
+console.log("✓ Visual 4 refinado: só cards limpos, tipos filtráveis, mercados na secundária, detalhe completo");
