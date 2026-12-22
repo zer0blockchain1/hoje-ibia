@@ -80,7 +80,7 @@ async function listToday(env, date) {
             .sort((a, b) => b.createdAt - a.createdAt);
 }
 const publicPost = p => ({ id: p.id, type: p.type, category: p.category, title: p.title,
-  desc: p.desc, price: p.price, city: p.city, neighborhood: p.neighborhood || "", reach: p.reach,
+  desc: p.desc, price: p.price, normalPrice: p.normalPrice || "", city: p.city, neighborhood: p.neighborhood || "", reach: p.reach,
   audience: AUDIENCES.includes(p.audience) ? p.audience : "Todos", name: p.name,
   createdAt: p.createdAt, priceClear: !!p.price,
   kind: KINDS[p.kind] ? p.kind : "normal", kindLabel: KINDS[p.kind] || KINDS.normal,
@@ -174,6 +174,7 @@ async function handleApi(req, env, url) {
     const reach = body.reach === "online" ? "online" : "local";
     const audience = AUDIENCES.includes(body.audience) ? body.audience : "Todos";
     const price = clean(body.price, 30);
+    const normalPrice = clean(body.normalPrice, 30);
     const kind = KINDS[body.kind] ? body.kind : "normal";
     const durationMinutes = DURATIONS.includes(+body.durationMinutes) ? +body.durationMinutes : 0;
     const neighborhood = clean(body.neighborhood, 40);
@@ -199,7 +200,7 @@ async function handleApi(req, env, url) {
     const id = crypto.randomUUID().slice(0, 8);
     const removalCode = String(Math.floor(100000 + Math.random() * 900000));
     const nowMs = Date.now();
-    const post = { id, date, type, category, title, desc, price, city, neighborhood, reach, audience, name,
+    const post = { id, date, type, category, title, desc, price, normalPrice, city, neighborhood, reach, audience, name,
       kind, durationMinutes, photo, extraItems,
       expiresAt: durationMinutes === -1 ? endOfDaySP(new Date(nowMs)) : durationMinutes > 0 ? nowMs + durationMinutes*60000 : null,
       phone, hash, removalHash: await sha256("rm:" + removalCode),
@@ -521,6 +522,61 @@ body.v3 .tphoto{height:min(54dvh,440px)}
 body.v3 #menubtn{display:block}
 .secchips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 
+/* ===== Visual 4 (?v=4): Bancada de Bolso — verde escuro, feed unico de cards ===== */
+body.v4{background:radial-gradient(circle at 15% -10%,#1d5c38 0,transparent 34rem),linear-gradient(180deg,#07130d,#04100a);color:#f4fff7}
+body.v4 header{background:rgba(7,19,13,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.12)}
+body.v4 .logo span{color:#37e08b}
+body.v4 .headstats{color:#b8ff5c}
+body.v4 .iconbtn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+body.v4 #menubtn{display:block}
+body.v4 #hlwrap,body.v4 #tweetwrap,body.v4 #pillwrap,body.v4 #deckwrap,body.v4 .muraltitle{display:none!important}
+body.v4 .livebar{color:#b9d8c3}
+body.v4 .demo-banner{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.4);color:#ffe8ad;border-radius:18px}
+body.v4 .searchbar input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#f4fff7;border-radius:18px}
+body.v4 .searchbar input::placeholder{color:#8fb59c}
+body.v4 .chip{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#f4fff7}
+body.v4 .chip.on{background:#b8ff5c;color:#102006;border-color:transparent}
+body.v4 .card{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.12);border-radius:22px;box-shadow:0 14px 36px rgba(0,0,0,.28);color:#f4fff7}
+body.v4 .card.hl{border:1px solid rgba(184,255,92,.45)}
+body.v4 .meta,body.v4 .small{color:#b9d8c3}
+body.v4 .badge{background:rgba(255,255,255,.08);color:#d8ffe4;border:1px solid rgba(255,255,255,.1)}
+body.v4 .badge.oferta{background:rgba(55,224,139,.16);color:#7dffb8}
+body.v4 .badge.demanda{background:rgba(120,170,255,.16);color:#a9c8ff}
+body.v4 .badge.selo{background:rgba(184,255,92,.16);color:#d9ffa8}
+body.v4 .badge.vitrine-badge{background:#37e08b;color:#052012}
+body.v4 .count{background:rgba(184,255,92,.14);border:1px solid rgba(184,255,92,.35);color:#d9ffa8;padding:4px 10px;border-radius:99px;font-size:12px;white-space:nowrap}
+body.v4 .preco{color:#37e08b}
+body.v4 .photo{border-radius:18px}
+body.v4 .promo-overlay{position:absolute;left:10px;bottom:10px;display:flex;flex-direction:column;gap:1px;background:rgba(4,16,10,.82);border:1px solid rgba(184,255,92,.4);border-radius:14px;padding:8px 12px;line-height:1.25}
+body.v4 .promo-normal{color:#b9d8c3;font-size:13px;font-weight:700}
+body.v4 .promo-normal s{text-decoration-thickness:2px}
+body.v4 .promo-hoje{color:#b8ff5c;font-size:20px;font-weight:950}
+body.v4 .match{background:rgba(255,209,102,.1);border-left-color:#ffd166;color:#ffe8ad}
+body.v4 .primary{background:#37e08b;color:#052012;border-radius:15px}
+body.v4 .ghost{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);color:#f4fff7;border-radius:15px}
+body.v4 .shelf{border-top-color:rgba(255,255,255,.14)}
+body.v4 .shelf label{border-bottom-color:rgba(255,255,255,.08)}
+body.v4 .shelf input{accent-color:#37e08b}
+body.v4 .aviso{background:rgba(255,209,102,.09);border-color:rgba(255,209,102,.35);color:#ffe8ad;border-radius:16px}
+body.v4 footer{color:#7fa58c}
+body.v4 nav.bottom{left:50%;right:auto;transform:translateX(-50%);bottom:14px;width:min(560px,calc(100% - 24px));background:rgba(7,19,13,.9);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:8px;box-shadow:0 18px 45px rgba(0,0,0,.4)}
+body.v4 nav.bottom button{color:#b9d8c3;border-radius:15px}
+body.v4 nav.bottom button.on{background:rgba(55,224,139,.16);color:#f4fff7}
+body.v4 nav.bottom button.post .ic{background:linear-gradient(145deg,#37e08b,#b8ff5c);color:#052012;box-shadow:none}
+body.v4 .sheet{background:#0b1f14;color:#f4fff7;border-top:1px solid rgba(255,255,255,.12)}
+body.v4 .sheethead{background:#0b1f14}
+body.v4 .x{background:rgba(255,255,255,.09);color:#f4fff7}
+body.v4 input,body.v4 select,body.v4 textarea{background:#081a10;border:1px solid rgba(255,255,255,.14);color:#f4fff7;border-radius:14px}
+body.v4 .seg{background:rgba(255,255,255,.07)}
+body.v4 .seg button{color:#b9d8c3}
+body.v4 .seg button.on{background:#143322;color:#f4fff7}
+body.v4 .grab{background:rgba(255,255,255,.25)}
+@media(min-width:760px){body.v4 nav.bottom{left:50%;right:auto;bottom:14px;top:auto;flex-direction:row;width:min(560px,calc(100% - 24px));padding:8px}
+ body.v4 main{margin:0 auto}}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:#111;color:#fff;border-radius:99px;padding:11px 16px;font-weight:800;box-shadow:0 14px 36px rgba(0,0,0,.35);transition:.25s;z-index:80;max-width:calc(100% - 32px);text-align:center;font-size:14px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.v4 .toast{background:#eaffef;color:#072412}
+
 @media(min-width:760px){body{padding-bottom:0}
  nav.bottom{left:auto;right:18px;bottom:auto;top:64px;border-radius:18px;flex-direction:column;width:104px;padding:10px 6px}
  nav.bottom button.post .ic{margin:0 auto 2px}
@@ -543,7 +599,7 @@ body.v3 #menubtn{display:block}
 <div class="chips" id="filters" role="tablist">
 <button class="chip on" data-f="todos">Tudo de hoje</button><button class="chip" data-f="oferta">🟢 Ofertas</button>
 <button class="chip" data-f="demanda">🔵 Demandas</button><button class="chip" id="superchip">🛒 Promoções de supermercado</button>
-<button class="chip" id="demochip">👀 Demonstração</button><button class="chip" id="v2chip">🎨 Testar visual 2</button><button class="chip" id="v3chip">🎨 Testar visual 3</button></div>
+<button class="chip" id="demochip">👀 Demonstração</button><button class="chip" id="v2chip">🎨 Testar visual 2</button><button class="chip" id="v3chip">🎨 Testar visual 3</button><button class="chip" id="v4chip">🌿 Testar visual 4</button></div>
 <div id="deckwrap"><div class="deckhead"><p class="hl-title">☀️ Hoje em Ibiá — deslize</p>
 <div class="decknav"><button id="deckprev" aria-label="Card anterior">‹</button><span id="deckcount"></span><button id="decknext" aria-label="Próximo card">›</button></div></div>
 <div class="deck" id="deck" aria-label="Cards de hoje, rolagem horizontal"></div></div>
@@ -579,7 +635,8 @@ body.v3 #menubtn{display:block}
 <div class="secchips">
 <button class="chip" data-visual="1">Visual 1 · stories + feed</button>
 <button class="chip" data-visual="2">Visual 2 · tweets + cards</button>
-<button class="chip" data-visual="3">Visual 3 · só cards</button></div>
+<button class="chip" data-visual="3">Visual 3 · só cards</button>
+<button class="chip" data-visual="4">Visual 4 · Bancada de Bolso</button></div>
 </div></div>
 <!-- modal: postar -->
 <div class="overlay" id="ov-post" role="dialog" aria-modal="true" aria-label="Postar hoje"><div class="sheet">
@@ -604,6 +661,7 @@ body.v3 #menubtn{display:block}
 <label>Título</label><input id="title" maxlength="80" placeholder="Ex.: Bolo de cenoura fresquinho hoje" required>
 <label>Detalhes</label><textarea id="desc" maxlength="280" rows="3" placeholder="O que é, onde, até que horas…"></textarea>
 <label>Preço (opcional, ganha selo Preço claro)</label><input id="price" maxlength="30" placeholder="Ex.: R$ 35">
+<label>Preço normal antes da promoção (opcional)</label><input id="normalprice" maxlength="30" placeholder="Ex.: R$ 50 — com foto, vira promoção HOJE">
 <label>Outros itens da lista (opcional, um por linha)</label>
 <textarea id="extra" rows="3" placeholder="Ex.: também tenho bolo de laranja R$ 30&#10;O principal é o título; o resto abre clicando, sem ocupar o feed."></textarea>
 <label>📷 Foto real de hoje (opcional)</label>
@@ -690,6 +748,8 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 let DATA={posts:[],matches:[],highlights:[],compare:[]},FILTER="todos",DEMO=false,PHOTO="",QUERY="";
 let V2=new URLSearchParams(location.search).get("v")==="2";
 let V3=new URLSearchParams(location.search).get("v")==="3";
+let V4=new URLSearchParams(location.search).get("v")==="4";
+let toastTimer;function notify(m){const t=$("toast");if(!t)return;t.textContent=m;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),4200);}
 function openSheet(id){$(id).classList.add("open");document.body.style.overflow="hidden";}
 function closeSheets(){document.querySelectorAll(".overlay").forEach(o=>o.classList.remove("open"));document.body.style.overflow="";}
 document.querySelectorAll(".overlay").forEach(o=>o.addEventListener("click",e=>{if(e.target===o)closeSheets();}));
@@ -698,7 +758,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheets();});
 function demoData(){const now=Date.now(),min=6e4;
  const mk=(id,type,category,title,desc,price,name,kind,dur,extra)=>({id,type,category,title,desc,price,
   city:"Ibiá",neighborhood:"",reach:"local",audience:"Todos",name,createdAt:now-id*7*min,priceClear:!!price,
-  kind:kind||"normal",kindLabel:kind||"Normal",durationMinutes:dur||0,
+  kind:kind||"normal",kindLabel:kind||"Normal",durationMinutes:dur||0,normalPrice:"",
   expiresAt:dur?now+dur*min:null,highlight:!!dur,highlightExpired:false,photo:"",extraItems:extra||[],reposts:0});
  const vit=(id,name,items)=>({id,type:"oferta",category:"Supermercado",isVitrine:true,
   title:name+" — "+items.length+" ofertas HOJE",desc:items.slice(0,3).map(i=>i[0]).join(" • "),price:"",
@@ -717,7 +777,10 @@ function demoData(){const now=Date.now(),min=6e4;
   mk(7,"demanda","Transporte","Frete/encomenda pra Araxá hoje","Caixa pequena, pago na entrega.","","Loja Centro","📦 Frete / encomenda",60),
   mk(8,"oferta","Serviços","Guincho e socorro na estrada","Atendo Ibiá e região hoje.","","Auto Socorro (amostra)","🆘 Socorro / guincho",0),
   mk(9,"oferta","Beleza","Horário livre hoje às 16h","Corte + escova.","R$ 45","Studio (amostra)","Normal",0),
-  mk(10,"demanda","Casa","Procuro faxina pra hoje","Apartamento pequeno no Centro.","","Mariana","Normal",0)];
+  mk(10,"demanda","Casa","Procuro faxina pra hoje","Apartamento pequeno no Centro.","","Mariana","Normal",0),
+  mk(11,"oferta","Supermercado","Promoção HOJE: frango inteiro no Mercado Serra (amostra)","Retirar hoje no balcão, enquanto durar o estoque da amostra.","R$ 9,99/kg","Mercado Serra (amostra)","⚡ Oferta relâmpago",45)];
+ posts[10].normalPrice="R$ 14,99/kg";
+ posts[10].photo="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d5c38"/><stop offset="1" stop-color="#37e08b"/></linearGradient></defs><rect width="900" height="560" fill="url(#g)"/><circle cx="450" cy="250" r="130" fill="#b8ff5c" opacity=".85"/><circle cx="450" cy="250" r="88" fill="#0b1f14" opacity=".25"/></svg>');
  posts[3].reposts=47;posts[0].reposts=23;posts[5].reposts=12;posts[4].reposts=8;posts[7].reposts=5;
  posts.sort((a,b)=>(b.reposts||0)-(a.reposts||0)||b.createdAt-a.createdAt);
  const highlights=posts.filter(x=>x.highlight).sort((a,b)=>a.expiresAt-b.expiresAt);
@@ -747,6 +810,20 @@ function ago(ts){const m=Math.max(0,Math.floor((Date.now()-ts)/6e4));
 const AVCOLORS=["#e65100","#137333","#1a56db","#7b1fa2","#c2185b","#00838f","#5d4037","#3949ab"];
 function avatar(name){const n=String(name||"H").trim();let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;
  return '<span class="avatar" style="background:'+AVCOLORS[h%AVCOLORS.length]+'" aria-hidden="true">'+esc(n[0].toUpperCase())+"</span>";}
+
+/* v4-helpers:start */
+function isPromo(p){return !!(p&&p.normalPrice&&p.price);}
+function postType(p){if(p.isVitrine)return "vitrine";if(isPromo(p))return "promocao-hoje";
+ if(p.kind&&p.kind!=="normal")return p.kind;return p.type;}
+function promoOverlayHtml(p){return '<div class="promo-overlay"><span class="promo-normal">Preço Normal <s>'+esc(p.normalPrice)+'</s></span>'+
+ '<span class="promo-hoje">Preço Promo HOJE '+esc(p.price)+"</span></div>";}
+function sortFeedV4(posts,now){const t=now||Date.now();
+ const timed=p=>p.expiresAt&&p.expiresAt>t;
+ return [...posts].sort((a,b)=>{
+  if(timed(a)&&timed(b))return a.expiresAt-b.expiresAt;
+  if(timed(a))return -1;if(timed(b))return 1;
+  return (b.reposts||0)-(a.reposts||0)||b.createdAt-a.createdAt;});}
+/* v4-helpers:end */
 function cardHtml(p,ms){let shelf="";
   if(p.isVitrine){
    shelf='<div class="shelf" id="shelf-'+p.id+'" hidden><p class="small"><b>Prateleira de hoje</b> — marque o que você quer e peça conversa com sua lista:</p>'+
@@ -760,9 +837,9 @@ function cardHtml(p,ms){let shelf="";
    ?'<div class="shelf" id="extra-'+p.id+'" hidden><p class="small"><b>Lista completa</b> (o principal está no card):</p>'+
      p.extraItems.map(x=>'<p>• '+esc(x)+"</p>").join("")+"</div>":"";
   const photo=p.photo?'<div class="photowrap"><img class="photo" src="'+p.photo+'" alt="Foto de hoje" loading="lazy">'+
-   '<span class="today-badge">📷 foto de hoje</span>'+
-   (p.price?'<span class="price-overlay">HOJE '+esc(p.price)+"</span>":"")+"</div>":"";
-  return '<article class="card'+(p.highlight?" hl":"")+(p.highlightExpired?" expired":"")+'" id="card-'+p.id+'">'+
+   ((V4&&isPromo(p))?promoOverlayHtml(p)
+    :'<span class="today-badge">📷 foto de hoje</span>'+((p.price&&!V4)?'<span class="price-overlay">HOJE '+esc(p.price)+"</span>":""))+"</div>":"";
+  return '<article class="card type-'+postType(p)+(p.highlight?" hl":"")+(p.highlightExpired?" expired":"")+'" data-post-type="'+postType(p)+'" id="card-'+p.id+'">'+
   '<div class="posthead">'+avatar(p.name)+'<div class="who"><b>'+esc(p.name)+'</b>'+
   '<span class="meta">'+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+(p.reach==="online"?" • online":"")+" • "+ago(p.createdAt)+"</span></div>"+
   (p.highlight?'<span class="count" style="margin-left:auto">'+remaining(p)+"</span>":"")+"</div>"+
@@ -774,7 +851,7 @@ function cardHtml(p,ms){let shelf="";
   (p.reposts?'<span class="badge repost-badge">🔁 '+p.reposts+(p.reposts===1?" republicação":" republicações")+"</span>":"")+"</div>"+
   (p.highlightExpired?'<p class="meta">destaque encerrado — segue no mural de hoje</p>':"")+
   "<h2>"+esc(p.title)+"</h2>"+photo+(p.desc?"<p>"+esc(p.desc)+"</p>":"")+
-  (p.price&&!p.photo?'<p class="preco">'+esc(p.price)+"</p>":"")+
+  ((p.price&&(!p.photo||(V4&&!isPromo(p))))?'<p class="preco">'+esc(p.price)+"</p>":"")+
   (ms||[]).map(m=>'<p class="match">🤝 '+esc(m.reason)+"</p>").join("")+shelf+extra+
   '<div class="actions">'+(p.isVitrine
     ? '<button class="primary" onclick="toggleShelf(\\''+p.id+'\\')">Ver prateleira completa ('+p.itemCount+' ofertas)</button>'
@@ -792,14 +869,14 @@ function openPost(id){const p=DATA.posts.find(x=>String(x.id)===String(id));if(!
  $("detailtitle").textContent=p.highlight?"Destaque de hoje":"Post de hoje";
  $("detailout").innerHTML=cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id));openSheet("ov-post-detail");}
 
-function renderTweets(){if(!V2||V3)return;
+function renderTweets(){if(!V2||V3||V4)return;
  const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
  $("tweets").innerHTML=hs.length?hs.map(p=>'<button class="tweet" role="listitem" onclick="openPost(\\''+p.id+'\\')" aria-label="Abrir destaque: '+esc(p.title)+'">'+
   avatar(p.name)+'<span class="tx"><b>'+esc(p.name)+'</b> <span class="tm">'+esc(p.city)+(p.neighborhood?" • "+esc(p.neighborhood):"")+" • "+ago(p.createdAt)+
   (p.reposts?" • 🔁 "+p.reposts:"")+'</span><span class="tt">'+storyEmoji(p)+" "+esc(p.title)+(p.price?" — "+esc(p.price):"")+"</span></span>"+
   '<span class="left">'+remaining(p).replace("⏱️ ","")+"</span></button>").join("")
   :'<p class="small" style="padding:12px 14px;margin:0">Nenhum destaque agora. Destaque é quem registra tempo — 15 min, 30 min, 1h…</p>';}
-function renderPills(){if(!V3)return;
+function renderPills(){if(!V3||V4)return;
  const hs=(DATA.highlights||[]).filter(p=>p.expiresAt>Date.now());
  $("pillwrap").style.display=hs.length?"block":"none";
  $("pills").innerHTML='<span class="pill-label">⏱️ <span class="live-dot"></span></span>'+hs.map(p=>{
@@ -832,7 +909,7 @@ function tcardHtml(p,ms){
   ((p.extraItems&&p.extraItems.length)?'<button class="ghost" onclick="openPost(\\''+p.id+'\\')">+'+p.extraItems.length+" na lista</button>":"")+
   '<button class="ghost" onclick="repost(\\''+p.id+'\\',this)" aria-label="Republicar: usa seu post do dia">🔁</button>'+
   '<button class="ghost" onclick="report(\\''+p.id+'\\',this)" aria-label="Denunciar">⚑</button></div></div></article>';}
-function renderDeck(posts){if(!V2&&!V3)return;
+function renderDeck(posts){if(V4||(!V2&&!V3))return;
  $("deck").innerHTML=posts.length?posts.map(p=>tcardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
   :'<div class="card empty" style="flex:1">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
  deckCount();}
@@ -847,52 +924,52 @@ function render(){const cat=$("fcat").value,aud=$("faudience").value,q=QUERY.toL
  const posts=DATA.posts.filter(p=>(FILTER==="todos"||p.type===FILTER)&&(!cat||p.category===cat)&&
   (!aud||p.audience===aud||p.audience==="Todos")&&
   (!q||(p.title+" "+p.desc+" "+p.name+" "+p.category).toLowerCase().includes(q)));
- const muralHtml=posts.length?posts.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
+ const feed=V4?sortFeedV4(posts):posts;
+ const muralHtml=feed.length?feed.map(p=>cardHtml(p,DATA.matches.filter(m=>m.a===p.id||m.b===p.id))).join("")
   :'<div class="card empty">Nada por aqui ainda hoje.<br>Seja a primeira pessoa a postar. ☀️</div>';
  $("mural").innerHTML=muralHtml;$("mural2").innerHTML=muralHtml;
  document.querySelectorAll("#filters2 .chip[data-f2]").forEach(x=>x.classList.toggle("on",x.dataset.f2===FILTER));
- renderTweets();renderPills();renderDeck(posts);}
+ renderTweets();renderPills();renderDeck(feed);}
 function toggleShelf(id){const el=$(id.startsWith("extra-")?id:"shelf-"+id);if(el)el.hidden=!el.hidden;}
-function demoGuard(){if(DEMO){alert("🎭 Isto é uma AMOSTRA fictícia para demonstração. Saia do modo demo para usar o mural real.");return true;}return false;}
+function demoGuard(){if(DEMO){notify("🎭 Isto é uma AMOSTRA fictícia para demonstração. Saia do modo demo para usar o mural real.");return true;}return false;}
 async function contactVitrine(id){if(demoGuard())return;
  const items=[...document.querySelectorAll(".pick-"+id+":checked")].map(x=>x.value);
  const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id,items})});
- const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else alert(d.error||"Não deu agora.");}
+ const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else notify(d.error||"Não deu agora.");}
 async function vitem(vid,itemId,action){
- const code=($("vcode").value||"").trim()||prompt("Código de remoção da Vitrine (só o dono):");if(!code)return;
+ const code=($("vcode").value||"").trim();if(!code){$("vid").value=vid;openSheet("ov-company");document.querySelector('[data-tab="vit"]').click();notify("Informe o código de remoção da Vitrine e toque de novo em acabou/remover.");$("vcode").focus();return;}
  $("vid").value=vid;$("vcode").value=code;
  const path=action==="soldout"?"/api/vitrine/soldout":"/api/vitrine/remove-item";
  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({id:vid,code,itemId,soldOut:true})});
- const d=await r.json();if(!r.ok){alert(d.error||"Não deu.");return;}load();}
+ const d=await r.json();if(!r.ok){notify(d.error||"Não deu.");return;}load();}
 async function contact(id){if(demoGuard())return;const r=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
- const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else alert(d.error||"Não deu agora.");}
+ const d=await r.json();if(d.whatsapp)location.href=d.whatsapp;else notify(d.error||"Não deu agora.");}
 function repostSelo(){try{const s=JSON.parse(localStorage.getItem("hoje-repost")||"{}");
  const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
  $("reposted").textContent=s.date===today?("🔁 Você republicou hoje"+(s.title?(': "'+s.title+'"'):"")+" — esse foi seu post do dia. Obrigado por impulsionar!"):"";}catch{}}
 async function repost(id,btn){if(demoGuard())return;
  if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="🔁 Confirmar? Usa seu post do dia";return;}
- let whatsapp=($("whatsapp").value||"").trim();
- if(!whatsapp)whatsapp=prompt("Seu WhatsApp com DDD (não aparece no card). Republicar usa seu único post de hoje:")||"";
- if(!whatsapp)return;
+ const whatsapp=($("whatsapp").value||"").trim();
+ if(!whatsapp){openSheet("ov-post");notify("Informe seu WhatsApp com DDD no formulário (não aparece no card) e toque Republicar de novo. Republicar usa seu único post de hoje.");$("whatsapp").focus();if(btn){btn.dataset.arm="";btn.textContent="🔁 Republicar";}return;}
  const r=await fetch("/api/repost",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({id,whatsapp})});
  const d=await r.json();
- if(!r.ok){alert(d.error||"Não deu para republicar.");if(btn){btn.dataset.arm="";btn.textContent="🔁 Republicar";}return;}
+ if(!r.ok){notify(d.error||"Não deu para republicar.");if(btn){btn.dataset.arm="";btn.textContent="🔁 Republicar";}return;}
  const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
  const card=DATA.posts.find(x=>x.id===id);
  localStorage.setItem("hoje-repost",JSON.stringify({date:today,title:card?card.title:""}));
- repostSelo();alert(d.message);load();}
+ repostSelo();notify(d.message);load();}
 async function report(id,btn){if(demoGuard())return;if(btn&&btn.dataset.arm!=="1"){btn.dataset.arm="1";btn.textContent="Confirmar?";return;}
  await fetch("/api/report",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id})});
- alert("Denúncia registrada. Obrigado.");load();}
+ notify("Denúncia registrada. Obrigado.");load();}
 function setFilter(f){FILTER=f;document.querySelectorAll("#filters .chip[data-f]").forEach(x=>x.classList.toggle("on",x.dataset.f===f));render();}
 $("filters").addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(b)setFilter(b.dataset.f);});
 $("search").addEventListener("input",e=>{QUERY=e.target.value.trim();render();});
 $("filterbtn").addEventListener("click",()=>openSheet("ov-filters"));
 $("fcat").addEventListener("change",render);$("faudience").addEventListener("change",render);
 function goSuper(){$("fcat").value="Supermercado";setFilter("todos");
- if(V3){openSheet("ov-secondary");}
+ if(V3||V4){openSheet("ov-secondary");}
  else $("comparebox").scrollIntoView({behavior:"smooth"});}
 $("superchip").addEventListener("click",goSuper);
 $("typeseg").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;
@@ -903,8 +980,9 @@ $("ctabs").addEventListener("click",e=>{const b=e.target.closest("button[data-ta
 function navOn(id){document.querySelectorAll("nav.bottom button").forEach(x=>x.classList.toggle("on",x.id===id));}
 $("nav-mural").addEventListener("click",()=>{navOn("nav-mural");$("fcat").value="";setFilter("todos");window.scrollTo({top:0,behavior:"smooth"});});
 $("nav-hl").addEventListener("click",()=>{navOn("nav-hl");
+ if(V4){window.scrollTo({top:0,behavior:"smooth"});notify("No visual 4 os destaques ficam no próprio feed, do menor tempo restante para o maior.");return;}
  const target=V3?$("pillwrap"):V2?$("tweetwrap"):$("hlwrap");
- if((V3&&$("pillwrap").style.display==="none")||(!V2&&!V3&&$("hlwrap").hidden)){alert("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
+ if((V3&&$("pillwrap").style.display==="none")||(!V2&&!V3&&$("hlwrap").hidden)){notify("Nenhum destaque agora. Destaque é quem registra tempo: 15 min, 30 min, 1h… do menor tempo para o maior.");}
  else target.scrollIntoView({behavior:"smooth"});});
 $("nav-post").addEventListener("click",()=>openSheet("ov-post"));
 $("nav-super").addEventListener("click",()=>{navOn("nav-super");goSuper();});
@@ -913,7 +991,7 @@ $("helpbtn").addEventListener("click",()=>{streak();repostSelo();openSheet("ov-h
 $("form").addEventListener("submit",async e=>{e.preventDefault();$("msg").textContent="Publicando…";
  if(demoGuard()){$("msg").textContent="";return;}
  const body={type:$("type").value,category:$("category").value,title:$("title").value,desc:$("desc").value,
- price:$("price").value,name:$("name").value,city:$("city").value,neighborhood:$("neighborhood").value,
+ price:$("price").value,normalPrice:$("normalprice").value,name:$("name").value,city:$("city").value,neighborhood:$("neighborhood").value,
  kind:$("kind").value,durationMinutes:+$("duration").value,extraItemsText:$("extra").value,photo:PHOTO,
  reach:$("reach").value,audience:$("audience").value,
  whatsapp:$("whatsapp").value,consent:$("consent").checked};
@@ -980,16 +1058,20 @@ $("cpanel").addEventListener("click",async()=>{if(demoGuard())return;
    :'<p class="small">Nada publicado hoje ainda. Use a aba Vitrine HOJE para publicar as ofertas do dia — manutenção (acabou/remover/adicionar) fica no card e no formulário da Vitrine.</p>');
  $("vname").value=d.company.name;$("vneigh").value=d.company.neighborhood||"";});
 setInterval(()=>{if(!document.hidden&&!document.querySelector(".overlay.open"))load();},20000);
-function applyV2(){document.body.classList.toggle("v2",V2&&!V3);
- document.body.classList.toggle("v3",V3);
+function applyV2(){document.body.classList.toggle("v2",V2&&!V3&&!V4);
+ document.body.classList.toggle("v3",V3&&!V4);
+ document.body.classList.toggle("v4",V4);
  $("v2chip").textContent=V2?"↩️ Voltar ao visual 1":"🎨 Testar visual 2";
  $("v2chip").classList.toggle("on",V2);
- $("v3chip").classList.toggle("on",V3);render();}
-function setVisual(n){V2=n===2;V3=n===3;
+ $("v3chip").classList.toggle("on",V3);
+ $("v4chip").textContent=V4?"↩️ Voltar ao visual 1":"🌿 Testar visual 4";
+ $("v4chip").classList.toggle("on",V4);render();}
+function setVisual(n){V2=n===2;V3=n===3;V4=n===4;
  const u=new URL(location.href);if(n===1)u.searchParams.delete("v");else u.searchParams.set("v",String(n));
  history.replaceState(null,"",u);closeSheets();applyV2();window.scrollTo({top:0,behavior:"smooth"});}
 $("v2chip").addEventListener("click",()=>setVisual(V2?1:2));
 $("v3chip").addEventListener("click",()=>setVisual(3));
+$("v4chip").addEventListener("click",()=>setVisual(V4?1:4));
 $("menubtn").addEventListener("click",()=>openSheet("ov-secondary"));
 document.querySelectorAll("[data-visual]").forEach(b=>b.addEventListener("click",()=>setVisual(+b.dataset.visual)));
 $("filters2").addEventListener("click",e=>{const b=e.target.closest("button[data-f2]");if(b)setFilter(b.dataset.f2);});
@@ -1005,5 +1087,5 @@ $("deck").addEventListener("scroll",()=>requestAnimationFrame(deckCount),{passiv
  window.addEventListener("pointermove",e=>{if(down)d.scrollLeft=sl-(e.clientX-sx);});
  window.addEventListener("pointerup",()=>{down=false;d.classList.remove("dragging");});})();
 setInterval(()=>{renderStories();renderTweets();renderPills();},30000);
-streak();repostSelo();if(V2||V3)applyV2();load();
-</script></body></html>`;
+streak();repostSelo();if(V2||V3||V4)applyV2();load();
+</script><div class="toast" id="toast" role="status" aria-live="polite"></div></body></html>`;

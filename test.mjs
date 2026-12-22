@@ -230,7 +230,7 @@ console.log("✓ Vitrine: expira à meia-noite, denúncia 3x tira do mural, What
 const tinyPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=";
 r = await call("/api/posts", "POST", { type:"demanda", category:"Outros", kind:"cachorro", durationMinutes:120,
   title:"Cachorro perdido no bairro Serra", desc:"Thor, coleira azul", neighborhood:"Serra",
-  name:"Família", city:"Ibiá", whatsapp:"34911112222", consent:true });
+  name:"Família", city:"Ibiá", whatsapp:"34900001111", consent:true });
 assert.equal(r.status, 201, JSON.stringify(r.body));
 r = await call("/api/posts", "POST", { type:"oferta", category:"Comida", kind:"relampago", durationMinutes:15,
   title:"Oferta relâmpago bolo", price:"R$ 25", photo:tinyPng,
@@ -412,3 +412,58 @@ console.log("✓ Visual 2: tweets de destaques no topo, cards Tinder horizontais
   new Function(page.match(/<script>([\s\S]*)<\/script>/)[1]);
 }
 console.log("✓ Visual 3: tela limpa só cards horizontais, destaques em pílulas compactas, resto na tela secundária");
+
+// página: visual 4 (?v=4) Bancada de Bolso — feed único, sem área de destaques,
+// ordenado pelo menor tempo restante; overlay de promoção só com os dois preços
+{
+  const page = await (await worker.fetch(req("/"), env)).text();
+  for (const t of [/Testar visual 4/, /get\("v"\)==="4"/, /body\.v4 #hlwrap/, /body\.v4 #deckwrap/,
+    /data-visual="4"/, /sortFeedV4/, /promoOverlayHtml/, /Preço Normal/, /Preço Promo HOJE/,
+    /data-post-type/, /#07130d/, /id="normalprice"/, /Promoção HOJE: frango inteiro/])
+    assert.match(page, t);
+  assert.ok(!page.includes("alert(") && !page.includes("prompt(") && !page.includes("confirm("),
+    "sem diálogos nativos");
+  // v1/v2/v3 continuam acessíveis e padrão não muda
+  for (const t of [/id="stories"/, /id="tweets"/, /id="pills"/, /Testar visual 2/, /Testar visual 3/])
+    assert.match(page, t);
+  const script = page.match(/<script>([\s\S]*)<\/script>/)[1];
+  new Function(script); // front servido parseia (regressão de escape)
+  // extrai os helpers puros do v4 e testa ordenação + overlay de verdade
+  const helpers = script.match(/\/\* v4-helpers:start \*\/([\s\S]*?)\/\* v4-helpers:end \*\//)[1];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const { sortFeedV4, promoOverlayHtml, postType } =
+    new Function("esc", helpers + ";return {sortFeedV4,promoOverlayHtml,postType};")(esc);
+  const now = Date.now();
+  const feed = [
+    { id:"sem-tempo-novo", expiresAt:null, reposts:0, createdAt:now },
+    { id:"destaque-60", expiresAt:now+60*6e4, reposts:99, createdAt:now },
+    { id:"destaque-15", expiresAt:now+15*6e4, reposts:0, createdAt:now-36e5 },
+    { id:"expirado", expiresAt:now-6e4, reposts:50, createdAt:now-72e5 },
+    { id:"sem-tempo-republicado", expiresAt:null, reposts:10, createdAt:now-36e5 },
+  ];
+  assert.deepEqual(sortFeedV4(feed, now).map(p=>p.id),
+    ["destaque-15","destaque-60","expirado","sem-tempo-republicado","sem-tempo-novo"],
+    "menor tempo restante primeiro; sem duração depois pela regra atual");
+  const ov = promoOverlayHtml({ normalPrice:"R$ 14,99/kg", price:"R$ 9,99/kg" });
+  assert.match(ov, /Preço Normal <s>R\$ 14,99\/kg<\/s>/);
+  assert.match(ov, /Preço Promo HOJE R\$ 9,99\/kg/);
+  assert.ok(!/foto de hoje|HOJE R\$|Mercado|frango/i.test(ov.replace("Preço Promo HOJE","")),
+    "overlay só com os dois preços, nenhum texto extra");
+  assert.equal(postType({ normalPrice:"R$ 50", price:"R$ 35", type:"oferta" }), "promocao-hoje");
+  assert.equal(postType({ isVitrine:true, type:"oferta" }), "vitrine");
+  assert.equal(postType({ kind:"cachorro", type:"demanda" }), "cachorro");
+}
+// API: preço normal da promoção persiste e volta no card público
+{
+  const r2 = await call("/api/posts", "POST", { type:"oferta", category:"Supermercado",
+    title:"Promoção HOJE frango inteiro", desc:"Retirar hoje", price:"R$ 9,99/kg",
+    normalPrice:"R$ 14,99/kg", name:"Mercado Teste", city:"Ibiá", reach:"local",
+    whatsapp:"34976540001", consent:true });
+  assert.equal(r2.status, 201, JSON.stringify(r2.body));
+  const list = await call("/api/posts");
+  const promo = list.body.posts.find(p=>p.id===r2.body.id);
+  assert.equal(promo.normalPrice, "R$ 14,99/kg");
+  assert.equal(promo.price, "R$ 9,99/kg");
+  await call("/api/resolve", "POST", { id:r2.body.id, code:r2.body.removalCode });
+}
+console.log("✓ Visual 4: Bancada de Bolso, feed único ordenado por tempo restante, overlay só com os dois preços");
